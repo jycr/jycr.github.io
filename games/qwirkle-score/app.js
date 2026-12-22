@@ -31,6 +31,7 @@ const els = {
 	syncStatusDot: document.getElementById('sync-status-dot'),
 	syncLabel: document.getElementById('sync-label'),
 	syncMessage: document.getElementById('sync-message'),
+	btnDisconnectPeer: document.getElementById('btn-disconnect-peer'),
 	hostInfo: document.getElementById('host-info'),
 	roomCodeDisplay: document.getElementById('room-code-display'),
 	qrcodeContainer: document.getElementById('qrcode-container'),
@@ -49,10 +50,15 @@ const tpls = {
 };
 
 const peerSync = createPeerSync({
-	onStatus(online, label, message) {
+	onStatus(online, label, message, { activeSession = false } = {}) {
 		els.syncStatusDot.className = `status-dot ${online ? 'online' : 'offline'}`;
 		els.syncLabel.textContent = label;
 		if (message) els.syncMessage.textContent = message;
+		els.btnDisconnectPeer.classList.toggle('hidden', !activeSession);
+		if (!activeSession) {
+			els.hostInfo.classList.add('hidden');
+			els.qrcodeContainer.replaceChildren();
+		}
 	},
 	onRemoteState(incomingState) {
 		state = normalizeState(incomingState);
@@ -200,11 +206,15 @@ function handleJoinFromUrl() {
 	};
 
 	if (!tryJoin()) {
-		window.addEventListener('load', () => {
-			if (!tryJoin()) {
-				els.syncMessage.textContent = 'PeerJS indisponible hors ligne.';
-			}
-		}, { once: true });
+		window.addEventListener(
+			'load',
+			() => {
+				if (!tryJoin()) {
+					els.syncMessage.textContent = 'PeerJS indisponible hors ligne.';
+				}
+			},
+			{ once: true }
+		);
 	}
 }
 
@@ -295,6 +305,10 @@ function bindEvents() {
 		e.preventDefault();
 		const code = document.getElementById('join-code-input').value;
 		peerSync.joinGame(code, () => state);
+	});
+
+	els.btnDisconnectPeer.addEventListener('click', () => {
+		peerSync.disconnect();
 	});
 }
 
