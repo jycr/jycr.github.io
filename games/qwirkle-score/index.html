@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+	<meta name="theme-color" content="#0f172a" />
+	<title>Qwirkle Score — PWA</title>
+	<link rel="manifest" href="manifest.json" />
+	<link rel="stylesheet" href="styles.css" />
+	<!-- PeerJS & QRCode -->
+	<!-- PeerJS & QRCode (avec SRI) -->
+	<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js"
+		integrity="sha512-XEKeWX+mI3Ov+tg2evDlVQFzVOIp4T8J3cNcCEPaEUGpxJV3eZaN8rHuvnFPvQpGJBHPmrozJDMpm2xcDvtmyQ=="
+		crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+	<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"
+		integrity="sha512-CNgIRecGo7nphbeZ04Sc13ka07paqdeTu0WR1IM4kNcpmBAUSHSQX0FslNhTDadL4O5SAGapGt4FodqL8My0mA=="
+		crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+	<script src="app.js" defer></script>
+</head>
+
+<body>
+	<header class="topbar">
+		<div class="brand">
+			<span class="dot"></span>
+			<h1>Qwirkle Score</h1>
+		</div>
+		<div class="topbar-actions">
+			<button id="btn-sync" class="btn btn-secondary btn-sm" type="button">
+				<span id="sync-status-dot" class="status-dot offline"></span>
+				<span id="sync-label">Synchroniser</span>
+			</button>
+			<button id="btn-setup" class="btn btn-secondary btn-sm" type="button">Joueurs</button>
+		</div>
+	</header>
+
+	<main class="container">
+		<!-- Bandeau de scores / Joueurs actifs -->
+		<section id="scoreboard-section" class="card">
+			<div class="section-header">
+				<h2>Scores</h2>
+				<span id="round-indicator" class="badge">Tour 1</span>
+			</div>
+			<div id="scoreboard-list" class="scoreboard-grid"></div>
+		</section>
+
+		<!-- Zone de saisie ultra-fluide -->
+		<section id="input-section" class="card">
+			<div class="active-player-banner">
+				<span>Tour de :</span>
+				<strong id="active-player-name">—</strong>
+			</div>
+
+			<div class="score-display-row">
+				<input id="score-input" type="text" inputmode="numeric" pattern="[0-9]*" readonly placeholder="0"
+					aria-label="Points du coup" />
+				<button id="btn-clear-score" class="btn btn-icon" type="button" title="Effacer">⌫</button>
+			</div>
+
+			<div class="quick-bonuses">
+				<button class="btn btn-bonus" data-bonus="6" type="button">+6 Qwirkle</button>
+				<button class="btn btn-bonus" data-bonus="12" type="button">+12 Double</button>
+			</div>
+
+			<div class="keypad" aria-label="Pavé numérique">
+				<button class="key" data-key="1" type="button">1</button>
+				<button class="key" data-key="2" type="button">2</button>
+				<button class="key" data-key="3" type="button">3</button>
+				<button class="key" data-key="4" type="button">4</button>
+				<button class="key" data-key="5" type="button">5</button>
+				<button class="key" data-key="6" type="button">6</button>
+				<button class="key" data-key="7" type="button">7</button>
+				<button class="key" data-key="8" type="button">8</button>
+				<button class="key" data-key="9" type="button">9</button>
+				<button class="key key-zero" data-key="0" type="button">0</button>
+				<button id="btn-submit-score" class="key key-submit" type="button">Valider</button>
+			</div>
+		</section>
+
+		<!-- Historique éditable -->
+		<section id="history-section" class="card">
+			<div class="section-header">
+				<h2>Historique</h2>
+				<button id="btn-end-game" class="btn btn-danger btn-sm" type="button">Terminer</button>
+			</div>
+			<div class="table-wrapper">
+				<table class="history-table">
+					<thead>
+						<tr id="history-head-row"></tr>
+					</thead>
+					<tbody id="history-body"></tbody>
+				</table>
+			</div>
+		</section>
+	</main>
+
+	<!-- Modale : Gestion des joueurs & ordre -->
+	<dialog id="modal-setup" class="modal">
+		<div class="modal-content">
+			<div class="modal-header">
+				<h3>Gérer les joueurs</h3>
+				<button class="btn-close" data-close="modal-setup" type="button">✕</button>
+			</div>
+
+			<form id="form-add-player" class="add-player-row">
+				<input id="new-player-name" type="text" placeholder="Nouveau joueur..." required maxlength="20" />
+				<button class="btn btn-primary" type="submit">Ajouter</button>
+			</form>
+
+			<div class="modal-sub-header">
+				<span>Sélectionner et ordonner pour la partie</span>
+			</div>
+			<ul id="setup-players-list" class="players-list"></ul>
+
+			<div class="modal-footer">
+				<button id="btn-new-game" class="btn btn-secondary" type="button">Nouvelle partie</button>
+				<button class="btn btn-primary" data-close="modal-setup" type="button">Fermer</button>
+			</div>
+		</div>
+	</dialog>
+
+	<!-- Modale : Synchronisation PeerJS -->
+	<dialog id="modal-sync" class="modal">
+		<div class="modal-content">
+			<div class="modal-header">
+				<h3>Synchronisation PeerJS</h3>
+				<button class="btn-close" data-close="modal-sync" type="button">✕</button>
+			</div>
+
+			<div class="sync-block">
+				<button id="btn-host-game" class="btn btn-primary btn-block" type="button">
+					Héberger cette partie
+				</button>
+				<div id="host-info" class="host-info hidden">
+					<p class="hint">Code de salon à partager :</p>
+					<div id="room-code-display" class="room-code"></div>
+					<div id="qrcode-container" class="qrcode-box"></div>
+				</div>
+			</div>
+
+			<hr class="divider" />
+
+			<form id="form-join-game" class="sync-block">
+				<label for="join-code-input" class="hint">Rejoindre une partie existante :</label>
+				<div class="add-player-row">
+					<input id="join-code-input" type="text" placeholder="Ex: QWK-1234" required />
+					<button class="btn btn-secondary" type="submit">Rejoindre</button>
+				</div>
+			</form>
+
+			<p id="sync-message" class="hint text-center"></p>
+		</div>
+	</dialog>
+
+	<!-- Modale : Podium fin de partie -->
+	<dialog id="modal-podium" class="modal">
+		<div class="modal-content">
+			<div class="modal-header">
+				<h3>Fin de partie — Classement</h3>
+				<button class="btn-close" data-close="modal-podium" type="button">✕</button>
+			</div>
+			<ol id="podium-list" class="podium-list"></ol>
+			<div class="modal-footer">
+				<button id="btn-restart-from-podium" class="btn btn-primary btn-block" type="button">
+					Nouvelle partie
+				</button>
+			</div>
+		</div>
+	</dialog>
+
+	<!-- =========================================================
+       TEMPLATES NATIFS (Zéro génération de HTML en chaîne JS)
+       ========================================================= -->
+
+	<!-- Carte de score d'un joueur -->
+	<template id="tpl-score-card">
+		<button class="score-card" type="button">
+			<span class="player-order"></span>
+			<span class="player-name"></span>
+			<span class="player-total">0</span>
+		</button>
+	</template>
+
+	<!-- Ligne de joueur dans la modale de configuration -->
+	<template id="tpl-setup-player-item">
+		<li class="player-item">
+			<label class="player-check-label">
+				<input type="checkbox" class="js-toggle-player" />
+				<span class="js-player-name"></span>
+			</label>
+			<div class="player-item-actions">
+				<button class="btn btn-icon js-move-up" type="button" title="Monter">↑</button>
+				<button class="btn btn-icon js-move-down" type="button" title="Descendre">↓</button>
+				<button class="btn btn-icon btn-danger-ghost js-delete-player" type="button"
+					title="Supprimer">✕</button>
+			</div>
+		</li>
+	</template>
+
+	<!-- En-tête de colonne de l'historique -->
+	<template id="tpl-history-th">
+		<th class="js-th-text"></th>
+	</template>
+
+	<!-- Ligne de l'historique -->
+	<template id="tpl-history-row">
+		<tr>
+			<td class="round-col js-round-num"></td>
+		</tr>
+	</template>
+
+	<!-- Cellule éditable de l'historique -->
+	<template id="tpl-history-cell">
+		<td>
+			<input type="number" min="0" inputmode="numeric" class="history-input js-history-input"
+				aria-label="Modifier le score" />
+		</td>
+	</template>
+
+	<!-- Ligne du podium -->
+	<template id="tpl-podium-item">
+		<li class="podium-item">
+			<span class="podium-rank js-rank"></span>
+			<span class="podium-name js-name"></span>
+			<strong class="podium-score js-score"></strong>
+		</li>
+	</template>
+</body>
+
+</html>
