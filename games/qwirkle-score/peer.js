@@ -52,7 +52,7 @@ function formatPeerError(err) {
 	return `[${type}]${detail}`;
 }
 
-export function createPeerSync({ onStatus, onRemoteState }) {
+export function createPeerSync({ onStatus, onRemoteState, onLog }) {
 	let peer = null;
 	let connections = [];
 	let role = null; // 'host' | 'guest' | null
@@ -64,6 +64,8 @@ export function createPeerSync({ onStatus, onRemoteState }) {
 	let connectTimer = null;
 	let reconnectAttempts = 0;
 	let sessionEstablished = false;
+
+	const log = (msg) => onLog?.(msg);
 
 	function clearTimers() {
 		if (reconnectTimer) {
@@ -102,6 +104,7 @@ export function createPeerSync({ onStatus, onRemoteState }) {
 		sessionEstablished = false;
 		reconnectAttempts = 0;
 		cleanupPeerOnly();
+		log(`disconnect: ${message}`);
 		onStatus(false, 'Hors ligne', message, { activeSession: false });
 	}
 
@@ -118,10 +121,13 @@ export function createPeerSync({ onStatus, onRemoteState }) {
 	}
 
 	function attachConnectionHandlers(conn, { isHost }) {
+		log(`conn attach (${isHost ? 'host' : 'guest'}) -> ${conn.peer}`);
+
 		conn.on('open', () => {
 			if (!connections.includes(conn)) {
 				connections.push(conn);
 			}
+			log(`conn open -> ${conn.peer}`);
 			if (isHost && getLatestState) {
 				sendStateToConn(conn, getLatestState());
 			}
@@ -142,6 +148,7 @@ export function createPeerSync({ onStatus, onRemoteState }) {
 
 		conn.on('close', () => {
 			connections = connections.filter((c) => c !== conn);
+			log(`conn close -> ${conn.peer}`);
 			if (!isHost && !manualDisconnect) {
 				onStatus(false, 'Reconnexion...', 'Connexion P2P fermée par l’hôte.', { activeSession: true });
 			}
@@ -149,6 +156,7 @@ export function createPeerSync({ onStatus, onRemoteState }) {
 
 		conn.on('error', (err) => {
 			const formatted = formatPeerError(err);
+			log(`conn error: ${formatted}`);
 			const hint =
 				err?.type === 'negotiation-failed'
 					? ' (NAT/pare-feu bloquant le canal WebRTC direct — essayez un autre réseau ou partage de connexion)'
@@ -164,41 +172,39 @@ export function createPeerSync({ onStatus, onRemoteState }) {
 
 	function scheduleReconnect(reasonLabel) {
 		if (manualDisconnect || !peer || peer.destroyed) return;
-
 		if (reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) {
+			log(`reconnect exhausted: ${reasonLabel}`);
 			onStatus(
 				false,
 				'Signalisation perdue',
-				`${reasonLabel} (${MAX_RECONNECT_ATTEMPTS} tentatives épuisées). Réessayez ou changez de réseau.`,
+				`${reasonLabel} (${MAX_RECONNECT_ATTEMPTS} tentatives épuisées).`,
 				{ activeSession: true }
 			);
 			return;
 		}
-
 		reconnectAttempts += 1;
 		const delay = RECONNECT_BASE_DELAY_MS * reconnectAttempts;
+		log(`reconnect ${reconnectAttempts}/${MAX_RECONNECT_ATTEMPTS} in ${delay}ms`);
 		onStatus(
 			false,
 			'Reconnexion...',
-			`${reasonLabel} — nouvelle tentative ${reconnectAttempts}/${MAX_RECONNECT_ATTEMPTS} dans ${(delay / 1000).toFixed(1)}s.`,
+			`${reasonLabel} — tentative ${reconnectAttempts}/${MAX_RECONNECT_ATTEMPTS}.`,
 			{ activeSession: true }
 		);
-
 		clearTimers();
 		reconnectTimer = setTimeout(() => {
 			if (manualDisconnect || !peer || peer.destroyed) return;
 			try {
 				peer.reconnect();
 			} catch (err) {
-				onStatus(false, 'Signalisation perdue', `Échec reconnexion ${formatPeerError(err)}`, {
-					activeSession: true,
-				});
+				log(`reconnect throw: ${formatPeerError(err)}`);
 			}
 		}, delay);
 	}
 
 	function openPeerSession({ desiredId, onOpen, onJoinTarget }) {
 		if (typeof window.Peer !== 'function') {
+			log('PeerJS absent');
 			onStatus(false, 'Indisponible', 'PeerJS n’est pas chargé.', { activeSession: false });
 			return;
 		}
@@ -209,11 +215,11 @@ export function createPeerSync({ onStatus, onRemoteState }) {
 		const tryProfile = (idx) => {
 			if (manualDisconnect) return;
 			const profile = SIGNAL_PROFILES[idx];
-
+			log(`try profile[${idx}]: ${profile.label} (role=${role}, id=${desiredId || 'auto'})`);
 			onStatus(
 				false,
 				'Connexion...',
-				`Signalisation via ${profile.label}${idx > 0 ? ' (repli)' : ''}…`,
+				`Signalisation via ${profile.label}…`,
 				{ activeSession: true }
 			);
 
@@ -228,15 +234,20 @@ export function createPeerSync({ onStatus, onRemoteState }) {
 				opened = true;
 				reconnectAttempts = 0;
 				sessionEstablished = true;
+				log(`peer open: ${id}`);
 				onOpen?.(id);
 				if (role === 'host') {
-					onStatus(true, 'Hébergeur', `Salon ${id} prêt (${profile.label}).`, {
-						activeSession: true,
-					});
+					onStatus(
+						true,
+						'Hébergeur',
+						`Salon ${id} prêt (${profile.label}).`,
+						{ activeSession: true }
+					);
 				} else if (role === 'guest' && onJoinTarget) {
 					clearTimers();
 					connectTimer = setTimeout(() => {
 						if (manualDisconnect || peer !== instance || instance.destroyed) return;
+						log(`connecting to host ${onJoinTarget}`);
 						const conn = instance.connect(onJoinTarget, {
 							reliable: true,
 							serialization: 'json',
@@ -253,12 +264,14 @@ export function createPeerSync({ onStatus, onRemoteState }) {
 
 			instance.on('disconnected', () => {
 				if (manualDisconnect || peer !== instance) return;
+				log(`peer disconnected (${profile.label})`);
 				scheduleReconnect(`Signalisation perdue (${profile.label})`);
 			});
 
 			instance.on('error', (err) => {
 				if (manualDisconnect || peer !== instance) return;
 				const formatted = formatPeerError(err);
+				log(`peer error: ${formatted}`);
 
 				const canFallback =
 					!opened &&
@@ -271,7 +284,6 @@ export function createPeerSync({ onStatus, onRemoteState }) {
 					tryProfile(idx + 1);
 					return;
 				}
-
 				if (err?.type === 'unavailable-id' && role === 'host') {
 					const nextId = randomCode(6);
 					currentRoomId = nextId;
@@ -299,12 +311,12 @@ export function createPeerSync({ onStatus, onRemoteState }) {
 		roomToken = randomCode(8);
 		currentRoomId = randomCode(6);
 		sessionEstablished = false;
-
 		openPeerSession({
 			desiredId: currentRoomId,
-			onOpen(roomId) {
-				onRoomReady?.({ roomId, token: roomToken });
-			},
+			onOpen: (roomId) => onRoomReady?.({
+				roomId,
+				token: roomToken
+			}),
 		});
 	}
 
@@ -320,7 +332,6 @@ export function createPeerSync({ onStatus, onRemoteState }) {
 		currentRoomId = parsed.roomId;
 		roomToken = parsed.token;
 		sessionEstablished = false;
-
 		openPeerSession({
 			desiredId: null,
 			onJoinTarget: parsed.roomId,

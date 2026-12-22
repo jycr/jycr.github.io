@@ -43,6 +43,9 @@ const els = {
 	btnTopbarMenu: document.getElementById('btn-topbar-menu'),
 	topbarMenu: document.getElementById('topbar-menu'),
 	syncMessage: document.getElementById('sync-message'),
+	syncLog: document.getElementById('sync-log'),
+	btnClearSyncLog: document.getElementById('btn-clear-sync-log'),
+	btnCopySyncLog: document.getElementById('btn-copy-sync-log'),
 	btnDisconnectPeer: document.getElementById('btn-disconnect-peer'),
 	hostInfo: document.getElementById('host-info'),
 	roomIdDisplay: document.getElementById('room-id-display'),
@@ -68,6 +71,27 @@ const tpls = {
 	gameDetailCell: document.getElementById('tpl-game-detail-cell'),
 };
 
+const syncLogLines = [];
+
+function appendSyncLog(message) {
+	const time = new Date().toLocaleTimeString('fr-FR', { hour12: false });
+	syncLogLines.push(`[${time}] ${message}`);
+	if (syncLogLines.length > 16) {
+		syncLogLines.shift();
+	}
+	if (els.syncLog) {
+		els.syncLog.textContent = syncLogLines.join('\n');
+		els.syncLog.scrollTop = els.syncLog.scrollHeight;
+	}
+}
+
+function clearSyncLog() {
+	syncLogLines.length = 0;
+	if (els.syncLog) {
+		els.syncLog.textContent = '';
+	}
+}
+
 function setTopbarMenuOpen(open) {
 	els.topbarMenu.classList.toggle('hidden', !open);
 	els.btnTopbarMenu.setAttribute('aria-expanded', String(open));
@@ -78,6 +102,7 @@ function updateShareButtonVisibility(hasSession) {
 }
 
 const peerSync = createPeerSync({
+	onLog: appendSyncLog,
 	onStatus(online, label, message, { activeSession = false } = {}) {
 		const dotClass = `status-dot ${online ? 'online' : 'offline'}`;
 		els.syncStatusDot.className = dotClass;
@@ -413,6 +438,10 @@ function openQrFullscreen() {
 }
 
 function bindEvents() {
+	document.addEventListener('securitypolicyviolation', (e) => {
+		appendSyncLog(`CSP ${e.violatedDirective} : ${e.blockedURI || '(inline/eval)'}`);
+	});
+
 	els.btnTopbarMenu.addEventListener('click', (e) => {
 		e.stopPropagation();
 		const isOpen = !els.topbarMenu.classList.contains('hidden');
@@ -443,6 +472,14 @@ function bindEvents() {
 			document.getElementById(btn.dataset.close).close();
 		});
 	});
+
+	els.btnClearSyncLog.addEventListener('click', clearSyncLog);
+	bindCopyButton(
+		els.btnCopySyncLog,
+		() => syncLogLines.join('\n'),
+		'Copier le journal',
+		'Journal copié ✓'
+	);
 
 	bindShareButton(els.btnShareJoinUrl);
 	bindCopyButton(
