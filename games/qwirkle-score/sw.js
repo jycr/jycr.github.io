@@ -1,4 +1,4 @@
-const CACHE_NAME = 'qwirkle-score-11972a5732816f183657a856bc70da49e5e042b8';
+const CACHE_NAME = 'qwirkle-score-de226842b76577b82ec3d93592bc4f8f66c95a15';
 const ASSETS = [
     './',
     './index.html',
