@@ -19,6 +19,7 @@ const els = {
 	scoreboardList: document.getElementById('scoreboard-list'),
 	stickyScoreboard: document.getElementById('sticky-scoreboard'),
 	stickyScoreboardList: document.getElementById('sticky-scoreboard-list'),
+	activePlayerBanner: document.querySelector('.active-player-banner'),
 	activePlayerName: document.getElementById('active-player-name'),
 	scoreInput: document.getElementById('score-input'),
 	historyHeadRow: document.getElementById('history-head-row'),
@@ -190,7 +191,13 @@ function initStickyScoreboardObserver() {
 		const topbarHeight = els.topbar ? els.topbar.getBoundingClientRect().height : 54;
 		const rect = els.scoreboardSection.getBoundingClientRect();
 		const shouldShowSticky = rect.top <= topbarHeight;
+		const wasHidden = els.stickyScoreboard.classList.contains('hidden');
 		els.stickyScoreboard.classList.toggle('hidden', !shouldShowSticky);
+
+		if (shouldShowSticky && wasHidden) {
+			const activePill = els.stickyScoreboardList.querySelector('.sticky-score-pill.active');
+			activePill?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+		}
 	};
 
 	window.addEventListener('scroll', updateStickyVisibility, { passive: true });
@@ -239,7 +246,6 @@ function buildSvgQrCode(text) {
 		correctLevel: window.QRCode.CorrectLevel.M,
 	});
 
-	// _oQRCode est porté par l'instance QRCode (et non par le <div> scratch)
 	const qr = instance._oQRCode || instance._htOption?.qr;
 	const modules = qr?.modules;
 	const count = qr?.moduleCount;

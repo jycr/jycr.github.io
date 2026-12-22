@@ -138,10 +138,10 @@ body {
 	top: var(--topbar-height);
 	z-index: 15;
 	width: 100%;
-	background: color-mix(in srgb, var(--surface) 94%, transparent);
+	background: color-mix(in srgb, var(--surface) 95%, transparent);
 	backdrop-filter: blur(8px);
 	border-bottom: 1px solid var(--border);
-	padding: 0.35rem 0.65rem;
+	padding: 0.38rem 0.65rem;
 	box-shadow: 0 8px 20px rgba(2, 6, 23, 0.45);
 }
 
@@ -149,12 +149,13 @@ body {
 	display: flex;
 	justify-content: center;
 	align-items: stretch;
-	gap: 0.4rem;
+	gap: 0.42rem;
 	width: 100%;
 	max-width: 720px;
 	margin: 0 auto;
 	overflow-x: auto;
 	scrollbar-width: none;
+	scroll-behavior: smooth;
 }
 
 .sticky-scoreboard-grid::-webkit-scrollbar {
@@ -162,6 +163,7 @@ body {
 }
 
 .sticky-score-pill {
+	position: relative;
 	flex: 1 1 0;
 	min-width: 0;
 	display: flex;
@@ -172,18 +174,27 @@ body {
 	color: var(--text);
 	border: 1.5px solid transparent;
 	border-top: 3px solid var(--player-color, var(--primary));
-	border-radius: 8px;
-	padding: 0.28rem 0.5rem;
+	border-radius: 9px;
+	padding: 0.32rem 0.55rem;
 	font-size: 0.82rem;
 	cursor: pointer;
+	opacity: 0.78;
+	transition: opacity 0.16s, transform 0.16s, box-shadow 0.16s, border-color 0.16s;
 }
 
 .sticky-score-pill.active {
+	opacity: 1;
 	border-color: var(--player-color, var(--primary));
-	background: color-mix(in srgb, var(--player-color, var(--primary)) 22%, var(--surface-alt));
+	background: color-mix(in srgb, var(--player-color, var(--primary)) 26%, var(--surface-alt));
+	box-shadow: 0 0 0 1px color-mix(in srgb, var(--player-color, var(--primary)) 55%, transparent),
+		0 4px 14px color-mix(in srgb, var(--player-color, var(--primary)) 35%, transparent);
+	transform: translateY(-1px);
 }
 
 .sticky-name {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.32rem;
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;
@@ -191,8 +202,19 @@ body {
 	min-width: 0;
 }
 
+.sticky-score-pill.active .sticky-name::before {
+	content: "";
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	background: var(--player-color, var(--primary));
+	box-shadow: 0 0 8px var(--player-color, var(--primary));
+	flex-shrink: 0;
+}
+
 .sticky-total {
-	font-size: 0.98rem;
+	font-size: 1rem;
+	font-weight: 800;
 	font-variant-numeric: tabular-nums;
 	flex-shrink: 0;
 }
@@ -241,27 +263,53 @@ body {
 .scoreboard-grid {
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-	gap: 0.6rem;
+	gap: 0.65rem;
 }
 
 .score-card {
+	position: relative;
 	background: var(--surface-alt);
 	border: 2px solid transparent;
 	border-top: 4px solid var(--player-color, var(--primary));
 	border-radius: 12px;
-	padding: 0.75rem;
+	padding: 0.78rem 0.7rem;
 	color: var(--text);
 	display: flex;
 	flex-direction: column;
 	align-items: center;
 	gap: 0.25rem;
 	cursor: pointer;
-	transition: border-color 0.15s, transform 0.1s;
+	opacity: 0.82;
+	transition: border-color 0.16s, transform 0.16s, box-shadow 0.16s, opacity 0.16s, background-color 0.16s;
+}
+
+.score-card:hover {
+	opacity: 1;
 }
 
 .score-card.active {
+	opacity: 1;
 	border-color: var(--player-color, var(--primary));
-	background: color-mix(in srgb, var(--player-color, var(--primary)) 22%, var(--surface-alt));
+	background: color-mix(in srgb, var(--player-color, var(--primary)) 26%, var(--surface-alt));
+	box-shadow: 0 0 0 1px color-mix(in srgb, var(--player-color, var(--primary)) 45%, transparent),
+		0 8px 22px color-mix(in srgb, var(--player-color, var(--primary)) 32%, transparent);
+	transform: translateY(-2px);
+}
+
+.score-card.active::after {
+	content: "À jouer";
+	position: absolute;
+	top: -0.55rem;
+	right: 0.55rem;
+	background: var(--player-color, var(--primary));
+	color: #0f172a;
+	font-size: 0.65rem;
+	font-weight: 800;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	padding: 0.1rem 0.42rem;
+	border-radius: 999px;
+	box-shadow: 0 2px 8px rgba(2, 6, 23, 0.45);
 }
 
 .player-order {
@@ -278,6 +326,10 @@ body {
 	max-width: 100%;
 }
 
+.score-card.active .player-name {
+	font-weight: 800;
+}
+
 .player-total {
 	font-size: 1.6rem;
 	font-weight: 800;
@@ -288,14 +340,30 @@ body {
 .active-player-banner {
 	display: flex;
 	justify-content: center;
-	gap: 0.4rem;
+	align-items: center;
+	gap: 0.45rem;
 	margin-bottom: 0.75rem;
-	font-size: 1rem;
+	padding: 0.45rem 0.85rem;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--active-player-color, var(--primary)) 16%, var(--bg));
+	border: 1px solid color-mix(in srgb, var(--active-player-color, var(--primary)) 55%, var(--border));
+	font-size: 0.98rem;
 	color: var(--text-muted);
+}
+
+.active-player-banner::before {
+	content: "";
+	width: 9px;
+	height: 9px;
+	border-radius: 50%;
+	background: var(--active-player-color, var(--primary));
+	box-shadow: 0 0 10px var(--active-player-color, var(--primary));
+	flex-shrink: 0;
 }
 
 .active-player-banner strong {
 	color: var(--text);
+	font-weight: 800;
 }
 
 .score-display-row {
@@ -374,6 +442,12 @@ body {
 
 .history-table th.player-th {
 	border-bottom: 3px solid var(--player-color, var(--border));
+}
+
+.history-table th.player-th.active {
+	background: color-mix(in srgb, var(--player-color, var(--primary)) 18%, transparent);
+	color: var(--text);
+	font-weight: 800;
 }
 
 .history-table-compact th,

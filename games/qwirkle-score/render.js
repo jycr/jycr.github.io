@@ -13,6 +13,7 @@ export function createRenderer(els, tpls, callbacks) {
 
 		if (activePlayers.length === 0) {
 			els.activePlayerName.textContent = 'Aucun joueur';
+			els.activePlayerBanner?.style.removeProperty('--active-player-color');
 			return;
 		}
 
@@ -22,6 +23,7 @@ export function createRenderer(els, tpls, callbacks) {
 
 		const mainFrag = document.createDocumentFragment();
 		const stickyFrag = document.createDocumentFragment();
+		let activePillEl = null;
 
 		activePlayers.forEach((player, idx) => {
 			const color = getPlayerColor(player, idx);
@@ -32,6 +34,7 @@ export function createRenderer(els, tpls, callbacks) {
 			const clone = tpls.scoreCard.content.cloneNode(true);
 			const card = clone.querySelector('.score-card');
 			card.style.setProperty('--player-color', color);
+			card.setAttribute('aria-pressed', String(isActive));
 			if (isActive) card.classList.add('active');
 			card.querySelector('.player-order').textContent = `#${idx + 1}`;
 			card.querySelector('.player-name').textContent = player.name;
@@ -43,7 +46,11 @@ export function createRenderer(els, tpls, callbacks) {
 			const pillClone = tpls.stickyScorePill.content.cloneNode(true);
 			const pill = pillClone.querySelector('.sticky-score-pill');
 			pill.style.setProperty('--player-color', color);
-			if (isActive) pill.classList.add('active');
+			pill.setAttribute('aria-pressed', String(isActive));
+			if (isActive) {
+				pill.classList.add('active');
+				activePillEl = pill;
+			}
 			pill.querySelector('.sticky-name').textContent = player.name;
 			pill.querySelector('.sticky-total').textContent = total;
 			pill.addEventListener('click', () => callbacks.onSelectActivePlayer(idx));
@@ -53,7 +60,14 @@ export function createRenderer(els, tpls, callbacks) {
 		els.scoreboardList.appendChild(mainFrag);
 		els.stickyScoreboardList.appendChild(stickyFrag);
 
-		els.activePlayerName.textContent = activePlayers[state.activePlayerIndex].name;
+		const activePlayer = activePlayers[state.activePlayerIndex];
+		const activeColor = getPlayerColor(activePlayer, state.activePlayerIndex);
+		els.activePlayerName.textContent = activePlayer.name;
+		els.activePlayerBanner?.style.setProperty('--active-player-color', activeColor);
+
+		if (activePillEl && !els.stickyScoreboard.classList.contains('hidden')) {
+			activePillEl.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+		}
 	}
 
 	function renderHistory(state) {
@@ -71,6 +85,7 @@ export function createRenderer(els, tpls, callbacks) {
 			const thEl = th.querySelector('.js-th-text');
 			thEl.textContent = player.name;
 			thEl.classList.add('player-th');
+			if (idx === state.activePlayerIndex) thEl.classList.add('active');
 			thEl.style.setProperty('--player-color', getPlayerColor(player, idx));
 			headFrag.appendChild(th);
 		});
