@@ -34,25 +34,6 @@ export function createPeerSync({ onStatus, onRemoteState }) {
 		});
 	}
 
-	function hostGame(onHostReady) {
-		if (typeof window.Peer === 'undefined') {
-			onStatus(false, 'Erreur', 'PeerJS non chargé.');
-			return;
-		}
-
-		const code = `QWK-${Math.floor(1000 + Math.random() * 9000)}`;
-		isHost = true;
-		peer = new window.Peer(code);
-
-		peer.on('open', (id) => {
-			onHostReady(id);
-			onStatus(true, 'Hôte actif', 'En attente des autres joueurs...');
-		});
-
-		peer.on('connection', (conn) => attachConnection(conn, onHostReady.getState));
-		peer.on('error', (err) => onStatus(false, 'Erreur', err.message));
-	}
-
 	function startHost({ getState, onRoomReady }) {
 		if (typeof window.Peer === 'undefined') {
 			onStatus(false, 'Erreur', 'PeerJS non chargé.');
@@ -90,7 +71,6 @@ export function createPeerSync({ onStatus, onRemoteState }) {
 	}
 
 	return {
-		hostGame,
 		startHost,
 		joinGame,
 		broadcastState,

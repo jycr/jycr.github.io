@@ -6,16 +6,14 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 	<meta name="theme-color" content="#0f172a" />
 	<title>Qwirkle Score — PWA</title>
-	<link rel="manifest" href="manifest.json" />
-	<link rel="stylesheet" href="styles.css" />
-	<!-- PeerJS & QRCode -->
-	<!-- PeerJS & QRCode (avec SRI) -->
+	<link rel="manifest" href="./manifest.json" />
+	<link rel="stylesheet" href="./styles.css" />
 	<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js"
 		integrity="sha512-XEKeWX+mI3Ov+tg2evDlVQFzVOIp4T8J3cNcCEPaEUGpxJV3eZaN8rHuvnFPvQpGJBHPmrozJDMpm2xcDvtmyQ=="
-		crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+		crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
 	<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"
 		integrity="sha512-CNgIRecGo7nphbeZ04Sc13ka07paqdeTu0WR1IM4kNcpmBAUSHSQX0FslNhTDadL4O5SAGapGt4FodqL8My0mA=="
-		crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+		crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
 	<script type="module" src="./app.js"></script>
 </head>
 
@@ -30,12 +28,13 @@
 				<span id="sync-status-dot" class="status-dot offline"></span>
 				<span id="sync-label">Synchroniser</span>
 			</button>
+			<button id="btn-games-history" class="btn btn-secondary btn-sm" type="button">Parties</button>
 			<button id="btn-setup" class="btn btn-secondary btn-sm" type="button">Joueurs</button>
 		</div>
 	</header>
 
 	<main class="container">
-		<!-- Bandeau de scores / Joueurs actifs -->
+		<!-- Bandeau de scores / Joueurs actifs (sticky sous la topbar) -->
 		<section id="scoreboard-section" class="card">
 			<div class="section-header">
 				<h2>Scores</h2>
@@ -77,7 +76,7 @@
 			</div>
 		</section>
 
-		<!-- Historique éditable -->
+		<!-- Historique éditable de la partie en cours -->
 		<section id="history-section" class="card">
 			<div class="section-header">
 				<h2>Historique</h2>
@@ -115,6 +114,21 @@
 			<div class="modal-footer">
 				<button id="btn-new-game" class="btn btn-secondary" type="button">Nouvelle partie</button>
 				<button class="btn btn-primary" data-close="modal-setup" type="button">Fermer</button>
+			</div>
+		</div>
+	</dialog>
+
+	<!-- Modale : Parties jouées (archivées) -->
+	<dialog id="modal-games-history" class="modal">
+		<div class="modal-content">
+			<div class="modal-header">
+				<h3>Parties jouées</h3>
+				<button class="btn-close" data-close="modal-games-history" type="button">✕</button>
+			</div>
+			<ul id="games-history-list" class="players-list"></ul>
+			<div class="modal-footer">
+				<button id="btn-clear-games-history" class="btn btn-danger btn-sm" type="button">Tout effacer</button>
+				<button class="btn btn-primary" data-close="modal-games-history" type="button">Fermer</button>
 			</div>
 		</div>
 	</dialog>
@@ -172,7 +186,6 @@
        TEMPLATES NATIFS (Zéro génération de HTML en chaîne JS)
        ========================================================= -->
 
-	<!-- Carte de score d'un joueur -->
 	<template id="tpl-score-card">
 		<button class="score-card" type="button">
 			<span class="player-order"></span>
@@ -181,7 +194,6 @@
 		</button>
 	</template>
 
-	<!-- Ligne de joueur dans la modale de configuration (nom + couleur éditables) -->
 	<template id="tpl-setup-player-item">
 		<li class="player-item">
 			<div class="player-edit-group">
@@ -199,19 +211,16 @@
 		</li>
 	</template>
 
-	<!-- En-tête de colonne de l'historique -->
 	<template id="tpl-history-th">
 		<th class="js-th-text"></th>
 	</template>
 
-	<!-- Ligne de l'historique -->
 	<template id="tpl-history-row">
 		<tr>
 			<td class="round-col js-round-num"></td>
 		</tr>
 	</template>
 
-	<!-- Cellule éditable de l'historique -->
 	<template id="tpl-history-cell">
 		<td>
 			<input type="number" min="0" inputmode="numeric" class="history-input js-history-input"
@@ -219,13 +228,45 @@
 		</td>
 	</template>
 
-	<!-- Ligne du podium -->
 	<template id="tpl-podium-item">
 		<li class="podium-item">
 			<span class="podium-rank js-rank"></span>
 			<span class="podium-name js-name"></span>
 			<strong class="podium-score js-score"></strong>
 		</li>
+	</template>
+
+	<template id="tpl-game-history-item">
+		<li class="game-history-item">
+			<div class="game-history-header">
+				<div class="game-history-meta">
+					<strong class="js-game-date"></strong>
+					<span class="hint js-game-rounds-count"></span>
+				</div>
+				<button class="btn btn-icon btn-danger-ghost js-delete-game" type="button"
+					title="Supprimer cette partie">
+					✕
+				</button>
+			</div>
+
+			<div class="game-history-scores js-game-scores"></div>
+
+			<details class="game-details">
+				<summary class="game-details-summary">Voir le détail des manches</summary>
+				<div class="table-wrapper">
+					<table class="history-table history-table-compact">
+						<thead>
+							<tr class="js-detail-head-row"></tr>
+						</thead>
+						<tbody class="js-detail-body"></tbody>
+					</table>
+				</div>
+			</details>
+		</li>
+	</template>
+
+	<template id="tpl-game-detail-cell">
+		<td class="js-detail-cell"></td>
 	</template>
 </body>
 

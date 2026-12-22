@@ -1,4 +1,9 @@
-import { getActivePlayers, getPlayerColor, getPlayerTotal } from './state.js';
+import {
+	buildStandings,
+	getActivePlayers,
+	getPlayerColor,
+	getPlayerTotal,
+} from './state.js';
 
 export function createRenderer(els, tpls, callbacks) {
 	function renderScoreboard(state) {
@@ -110,14 +115,10 @@ export function createRenderer(els, tpls, callbacks) {
 		els.setupPlayersList.appendChild(frag);
 	}
 
-	function renderPodium(state) {
-		const ranked = getActivePlayers(state)
-			.map((p, idx) => ({
-				name: p.name,
-				color: getPlayerColor(p, idx),
-				total: getPlayerTotal(state, p.id),
-			}))
-			.sort((a, b) => b.total - a.total);
+	function renderPodium(standingsOrState) {
+		const ranked = Array.isArray(standingsOrState)
+			? standingsOrState
+			: buildStandings(standingsOrState);
 
 		els.podiumList.replaceChildren();
 		const frag = document.createDocumentFragment();
@@ -134,11 +135,90 @@ export function createRenderer(els, tpls, callbacks) {
 		els.podiumList.appendChild(frag);
 	}
 
+	function formatGameDate(isoDate) {
+		try {
+			return new Intl.DateTimeFormat('fr-FR', {
+				dateStyle: 'medium',
+				timeStyle: 'short',
+			}).format(new Date(isoDate));
+		} catch {
+			return isoDate;
+		}
+	}
+
+	function renderGamesHistory(state) {
+		els.gamesHistoryList.replaceChildren();
+		const games = state.history || [];
+
+		if (games.length === 0) {
+			const empty = document.createElement('li');
+			empty.className = 'hint text-center';
+			empty.textContent = 'Aucune partie archivée pour le moment.';
+			els.gamesHistoryList.appendChild(empty);
+			return;
+		}
+
+		const frag = document.createDocumentFragment();
+
+		games.forEach((game) => {
+			const clone = tpls.gameHistoryItem.content.cloneNode(true);
+
+			clone.querySelector('.js-game-date').textContent = formatGameDate(game.playedAt);
+			clone.querySelector('.js-game-rounds-count').textContent = `${game.roundsCount} manche(s)`;
+
+			clone.querySelector('.js-delete-game').addEventListener('click', () => {
+				callbacks.onDeleteArchivedGame(game.id);
+			});
+
+			const scoresBox = clone.querySelector('.js-game-scores');
+			game.standings.forEach((entry, idx) => {
+				const pill = document.createElement('span');
+				pill.className = 'game-score-pill';
+				pill.style.setProperty('--player-color', entry.color);
+				pill.textContent = `#${idx + 1} ${entry.name} : ${entry.total}`;
+				scoresBox.appendChild(pill);
+			});
+
+			const headRow = clone.querySelector('.js-detail-head-row');
+			const roundTh = tpls.historyTh.content.cloneNode(true);
+			roundTh.querySelector('.js-th-text').textContent = '#';
+			headRow.appendChild(roundTh);
+
+			game.standings.forEach((entry) => {
+				const th = tpls.historyTh.content.cloneNode(true);
+				const thEl = th.querySelector('.js-th-text');
+				thEl.textContent = entry.name;
+				thEl.classList.add('player-th');
+				thEl.style.setProperty('--player-color', entry.color);
+				headRow.appendChild(th);
+			});
+
+			const body = clone.querySelector('.js-detail-body');
+			(game.rounds || []).forEach((roundData, rIdx) => {
+				const rowClone = tpls.historyRow.content.cloneNode(true);
+				const tr = rowClone.querySelector('tr');
+				rowClone.querySelector('.js-round-num').textContent = rIdx + 1;
+
+				game.standings.forEach((entry) => {
+					const cellClone = tpls.gameDetailCell.content.cloneNode(true);
+					cellClone.querySelector('.js-detail-cell').textContent = roundData[entry.id] ?? '—';
+					tr.appendChild(cellClone);
+				});
+
+				body.appendChild(rowClone);
+			});
+
+			frag.appendChild(clone);
+		});
+
+		els.gamesHistoryList.appendChild(frag);
+	}
+
 	function renderAll(state) {
 		renderScoreboard(state);
 		renderHistory(state);
 		renderSetupList(state);
 	}
 
-	return { renderAll, renderPodium };
+	return { renderAll, renderPodium, renderGamesHistory };
 }

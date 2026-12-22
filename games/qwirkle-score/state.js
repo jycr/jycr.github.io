@@ -18,6 +18,7 @@ export function defaultState() {
 		],
 		rounds: [],
 		activePlayerIndex: 0,
+		history: [],
 	};
 }
 
@@ -34,6 +35,7 @@ export function normalizeState(rawState) {
 		players,
 		rounds: Array.isArray(rawState.rounds) ? rawState.rounds : [],
 		activePlayerIndex: Number.isInteger(rawState.activePlayerIndex) ? rawState.activePlayerIndex : 0,
+		history: Array.isArray(rawState.history) ? rawState.history : [],
 	};
 }
 
@@ -60,4 +62,30 @@ export function getPlayerTotal(state, playerId) {
 
 export function getPlayerColor(player, index = 0) {
 	return player.color || DEFAULT_COLORS[index % DEFAULT_COLORS.length];
+}
+
+export function buildStandings(state) {
+	return getActivePlayers(state)
+		.map((p, idx) => ({
+			id: p.id,
+			name: p.name,
+			color: getPlayerColor(p, idx),
+			total: getPlayerTotal(state, p.id),
+		}))
+		.sort((a, b) => b.total - a.total);
+}
+
+export function archiveCurrentGame(state) {
+	if (!state.rounds.length) return state.history || [];
+
+	const standings = buildStandings(state);
+	const entry = {
+		id: `g_${Date.now()}`,
+		playedAt: new Date().toISOString(),
+		roundsCount: state.rounds.length,
+		standings,
+		rounds: structuredClone(state.rounds),
+	};
+
+	return [entry, ...(state.history || [])].slice(0, 50);
 }

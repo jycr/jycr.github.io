@@ -1,5 +1,7 @@
 import {
 	DEFAULT_COLORS,
+	archiveCurrentGame,
+	buildStandings,
 	getActivePlayers,
 	loadState,
 	normalizeState,
@@ -19,6 +21,7 @@ const els = {
 	historyHeadRow: document.getElementById('history-head-row'),
 	historyBody: document.getElementById('history-body'),
 	setupPlayersList: document.getElementById('setup-players-list'),
+	gamesHistoryList: document.getElementById('games-history-list'),
 	podiumList: document.getElementById('podium-list'),
 	syncStatusDot: document.getElementById('sync-status-dot'),
 	syncLabel: document.getElementById('sync-label'),
@@ -35,6 +38,8 @@ const tpls = {
 	historyRow: document.getElementById('tpl-history-row'),
 	historyCell: document.getElementById('tpl-history-cell'),
 	podiumItem: document.getElementById('tpl-podium-item'),
+	gameHistoryItem: document.getElementById('tpl-game-history-item'),
+	gameDetailCell: document.getElementById('tpl-game-detail-cell'),
 };
 
 const peerSync = createPeerSync({
@@ -47,6 +52,7 @@ const peerSync = createPeerSync({
 		state = normalizeState(incomingState);
 		saveState(state);
 		renderer.renderAll(state);
+		renderer.renderGamesHistory(state);
 	},
 });
 
@@ -87,6 +93,11 @@ const renderer = createRenderer(els, tpls, {
 		state.players.splice(idx, 1);
 		commit();
 	},
+	onDeleteArchivedGame(gameId) {
+		state.history = (state.history || []).filter((g) => g.id !== gameId);
+		commit();
+		renderer.renderGamesHistory(state);
+	},
 });
 
 function commit(broadcast = true) {
@@ -120,12 +131,23 @@ function submitCurrentScore() {
 	commit();
 }
 
-function resetGame() {
+function finishAndArchiveGame({ openPodium = false } = {}) {
+	const snapshotStandings = buildStandings(state);
+
+	if (state.rounds.length > 0) {
+		state.history = archiveCurrentGame(state);
+	}
+
 	state.rounds = [];
 	state.activePlayerIndex = 0;
 	currentInput = '';
 	updateScoreInputDisplay();
 	commit();
+
+	if (openPodium) {
+		renderer.renderPodium(snapshotStandings);
+		document.getElementById('modal-podium').showModal();
+	}
 }
 
 function bindEvents() {
@@ -135,9 +157,12 @@ function bindEvents() {
 	document.getElementById('btn-sync').addEventListener('click', () => {
 		document.getElementById('modal-sync').showModal();
 	});
+	document.getElementById('btn-games-history').addEventListener('click', () => {
+		renderer.renderGamesHistory(state);
+		document.getElementById('modal-games-history').showModal();
+	});
 	document.getElementById('btn-end-game').addEventListener('click', () => {
-		renderer.renderPodium(state);
-		document.getElementById('modal-podium').showModal();
+		finishAndArchiveGame({ openPodium: true });
 	});
 
 	document.querySelectorAll('[data-close]').forEach((btn) => {
@@ -180,13 +205,18 @@ function bindEvents() {
 	});
 
 	document.getElementById('btn-new-game').addEventListener('click', () => {
-		resetGame();
+		finishAndArchiveGame({ openPodium: false });
 		document.getElementById('modal-setup').close();
 	});
 
 	document.getElementById('btn-restart-from-podium').addEventListener('click', () => {
-		resetGame();
 		document.getElementById('modal-podium').close();
+	});
+
+	document.getElementById('btn-clear-games-history').addEventListener('click', () => {
+		state.history = [];
+		commit();
+		renderer.renderGamesHistory(state);
 	});
 
 	document.getElementById('btn-host-game').addEventListener('click', () => {
