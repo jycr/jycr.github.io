@@ -36,7 +36,8 @@ const els = {
 	syncMessage: document.getElementById('sync-message'),
 	btnDisconnectPeer: document.getElementById('btn-disconnect-peer'),
 	hostInfo: document.getElementById('host-info'),
-	roomCodeDisplay: document.getElementById('room-code-display'),
+	roomIdDisplay: document.getElementById('room-id-display'),
+	roomTokenDisplay: document.getElementById('room-token-display'),
 	qrcodeContainer: document.getElementById('qrcode-container'),
 };
 
@@ -69,6 +70,8 @@ const peerSync = createPeerSync({
 		els.btnDisconnectPeer.classList.toggle('hidden', !activeSession);
 		if (!activeSession) {
 			els.hostInfo.classList.add('hidden');
+			els.roomIdDisplay.textContent = '';
+			els.roomTokenDisplay.textContent = '';
 			els.qrcodeContainer.replaceChildren();
 		}
 	},
@@ -182,7 +185,6 @@ function initStickyScoreboardObserver() {
 	const updateStickyVisibility = () => {
 		const topbarHeight = els.topbar ? els.topbar.getBoundingClientRect().height : 54;
 		const rect = els.scoreboardSection.getBoundingClientRect();
-		// Bascule dès que le haut de la carte commence à passer sous la topbar
 		const shouldShowSticky = rect.top <= topbarHeight;
 		els.stickyScoreboard.classList.toggle('hidden', !shouldShowSticky);
 	};
@@ -309,7 +311,8 @@ function bindEvents() {
 			getState: () => state,
 			onRoomReady({ roomId, token }) {
 				const invite = `${roomId}:${token}`;
-				els.roomCodeDisplay.textContent = invite;
+				els.roomIdDisplay.textContent = roomId;
+				els.roomTokenDisplay.textContent = `Jeton : ${token}`;
 				els.hostInfo.classList.remove('hidden');
 				els.qrcodeContainer.replaceChildren();
 				const joinUrl = new URL('./', window.location.href);

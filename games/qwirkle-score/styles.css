@@ -664,14 +664,30 @@ body {
 }
 
 .room-code {
-	font-size: 1.6rem;
-	font-weight: 800;
-	letter-spacing: 0.12em;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 0.25rem;
 	text-align: center;
 	background: var(--bg);
-	padding: 0.5rem;
+	padding: 0.6rem 0.75rem;
 	border-radius: 10px;
 	margin: 0.5rem 0;
+}
+
+.room-id {
+	font-size: 1.35rem;
+	font-weight: 800;
+	letter-spacing: 0.1em;
+	overflow-wrap: anywhere;
+}
+
+.room-token {
+	font-size: 0.82rem;
+	font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+	color: var(--text-muted);
+	letter-spacing: 0.04em;
+	overflow-wrap: anywhere;
 }
 
 .qrcode-box {
