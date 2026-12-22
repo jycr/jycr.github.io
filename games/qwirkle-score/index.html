@@ -86,6 +86,11 @@
 				<button class="btn btn-bonus" data-bonus="12" type="button">+12 Double</button>
 			</div>
 
+			<button id="btn-skip-turn" class="btn btn-secondary btn-block" type="button"
+				style="margin-bottom: 0.75rem;">
+				Passer le tour (0 pt)
+			</button>
+
 			<div class="keypad" aria-label="Pavé numérique">
 				<button class="key" data-key="1" type="button">1</button>
 				<button class="key" data-key="2" type="button">2</button>
@@ -176,7 +181,7 @@
 						<span id="room-id-display" class="room-id"></span>
 						<span id="room-token-display" class="room-token"></span>
 					</div>
-					<button id="btn-share-join-url" class="btn btn-primary btn-sm btn-block" type="button">
+					<button id="btn-share-join-url" class="btn btn-primary btn-sm btn-block hidden" type="button">
 						Partager l'invitation
 					</button>
 					<button id="btn-copy-invite-code" class="btn btn-secondary btn-sm btn-block" type="button">

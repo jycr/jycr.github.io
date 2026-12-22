@@ -13,6 +13,7 @@ import { createPeerSync } from './peer.js';
 const SHARE_JOIN_URL_LABEL = "Partager l'invitation";
 const COPY_INVITE_CODE_LABEL = 'Copier le code SALON:JETON';
 const COPY_JOIN_URL_LABEL = "Copier le lien d'invitation";
+const CAN_SHARE = typeof navigator.share === 'function';
 
 let state = loadState();
 let currentInput = '';
@@ -28,6 +29,7 @@ const els = {
 	activePlayerBanner: document.querySelector('.active-player-banner'),
 	activePlayerName: document.getElementById('active-player-name'),
 	scoreInput: document.getElementById('score-input'),
+	btnSkipTurn: document.getElementById('btn-skip-turn'),
 	historyHeadRow: document.getElementById('history-head-row'),
 	historyBody: document.getElementById('history-body'),
 	setupPlayersList: document.getElementById('setup-players-list'),
@@ -71,6 +73,10 @@ function setTopbarMenuOpen(open) {
 	els.btnTopbarMenu.setAttribute('aria-expanded', String(open));
 }
 
+function updateShareButtonVisibility(hasSession) {
+	els.btnShareJoinUrl.classList.toggle('hidden', !(CAN_SHARE && hasSession));
+}
+
 const peerSync = createPeerSync({
 	onStatus(online, label, message, { activeSession = false } = {}) {
 		const dotClass = `status-dot ${online ? 'online' : 'offline'}`;
@@ -87,6 +93,7 @@ const peerSync = createPeerSync({
 			els.roomTokenDisplay.textContent = '';
 			currentInviteCode = '';
 			currentJoinUrl = '';
+			updateShareButtonVisibility(false);
 			els.btnShareJoinUrl.textContent = SHARE_JOIN_URL_LABEL;
 			els.btnCopyInviteCode.textContent = COPY_INVITE_CODE_LABEL;
 			els.btnCopyJoinUrl.textContent = COPY_JOIN_URL_LABEL;
@@ -156,11 +163,10 @@ function updateScoreInputDisplay() {
 	els.scoreInput.value = currentInput;
 }
 
-function submitCurrentScore() {
+function recordScore(points) {
 	const activePlayers = getActivePlayers(state);
 	if (activePlayers.length === 0) return;
 
-	const points = parseInt(currentInput || '0', 10);
 	const player = activePlayers[state.activePlayerIndex];
 
 	let currentRound = state.rounds[state.rounds.length - 1];
@@ -169,12 +175,21 @@ function submitCurrentScore() {
 		state.rounds.push(currentRound);
 	}
 
-	currentRound[player.id] = Number.isNaN(points) ? 0 : points;
+	currentRound[player.id] = Number.isNaN(points) ? 0 : Math.max(0, points);
 	state.activePlayerIndex = (state.activePlayerIndex + 1) % activePlayers.length;
 
 	currentInput = '';
 	updateScoreInputDisplay();
 	commit();
+}
+
+function submitCurrentScore() {
+	const points = parseInt(currentInput || '0', 10);
+	recordScore(points);
+}
+
+function skipCurrentTurn() {
+	recordScore(0);
 }
 
 function finishAndArchiveGame({ openPodium = false } = {}) {
@@ -288,6 +303,11 @@ function bindCopyButton(button, getValue, defaultLabel, copiedLabel) {
 }
 
 function bindShareButton(button) {
+	if (!CAN_SHARE) {
+		button.classList.add('hidden');
+		return;
+	}
+
 	let resetTimer = null;
 	button.addEventListener('click', async () => {
 		if (!currentJoinUrl) return;
@@ -301,25 +321,16 @@ function bindShareButton(button) {
 			url: currentJoinUrl,
 		};
 
-		if (typeof navigator.share === 'function') {
-			try {
-				await navigator.share(shareData);
-				button.textContent = 'Partagé ✓';
-			} catch (err) {
-				if (err?.name === 'AbortError') return;
-				try {
-					await copyTextToClipboard(currentJoinUrl);
-					button.textContent = 'Lien copié ✓';
-				} catch {
-					button.textContent = 'Partage impossible';
-				}
-			}
-		} else {
+		try {
+			await navigator.share(shareData);
+			button.textContent = 'Partagé ✓';
+		} catch (err) {
+			if (err?.name === 'AbortError') return;
 			try {
 				await copyTextToClipboard(currentJoinUrl);
 				button.textContent = 'Lien copié ✓';
 			} catch {
-				button.textContent = 'Partage non supporté';
+				button.textContent = 'Partage impossible';
 			}
 		}
 
@@ -473,6 +484,7 @@ function bindEvents() {
 		updateScoreInputDisplay();
 	});
 
+	els.btnSkipTurn.addEventListener('click', skipCurrentTurn);
 	document.getElementById('btn-submit-score').addEventListener('click', submitCurrentScore);
 
 	document.getElementById('form-add-player').addEventListener('submit', (e) => {
@@ -510,6 +522,7 @@ function bindEvents() {
 				els.roomIdDisplay.textContent = roomId;
 				els.roomTokenDisplay.textContent = `Jeton : ${token}`;
 				els.hostInfo.classList.remove('hidden');
+				updateShareButtonVisibility(true);
 				const joinUrl = new URL('./', window.location.href);
 				joinUrl.hash = `join=${encodeURIComponent(invite)}`;
 				currentJoinUrl = joinUrl.toString();
