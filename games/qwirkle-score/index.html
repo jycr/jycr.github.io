@@ -11,7 +11,9 @@
 	<link rel="icon" type="image/svg+xml" href="./icon.svg" />
 	<link rel="apple-touch-icon" href="./icon.svg" />
 	<link rel="manifest" href="./manifest.json" />
-	<link rel="stylesheet" href="./styles.css" />
+	<link rel="stylesheet" href="./styles/base.css" />
+	<link rel="stylesheet" href="./styles/scoreboard.css" />
+	<link rel="stylesheet" href="./styles/modals.css" />
 	<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js"
 		integrity="sha512-XEKeWX+mI3Ov+tg2evDlVQFzVOIp4T8J3cNcCEPaEUGpxJV3eZaN8rHuvnFPvQpGJBHPmrozJDMpm2xcDvtmyQ=="
 		crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
@@ -54,13 +56,11 @@
 		</div>
 	</header>
 
-	<!-- Mini-récap sticky affiché uniquement lorsque le grand scoreboard sort de l'écran -->
 	<div id="sticky-scoreboard" class="sticky-scoreboard hidden" aria-live="polite">
 		<div id="sticky-scoreboard-list" class="sticky-scoreboard-grid"></div>
 	</div>
 
 	<main class="container">
-		<!-- Grand récapitulatif des scores (flux normal, non sticky) -->
 		<section id="scoreboard-section" class="card">
 			<div class="section-header">
 				<h2>Scores</h2>
@@ -68,7 +68,6 @@
 			<div id="scoreboard-list" class="scoreboard-grid"></div>
 		</section>
 
-		<!-- Zone de saisie ultra-fluide -->
 		<section id="input-section" class="card">
 			<div class="active-player-banner">
 				<span>Tour de :</span>
@@ -86,8 +85,7 @@
 				<button class="btn btn-bonus" data-bonus="12" type="button">+12 Double</button>
 			</div>
 
-			<button id="btn-skip-turn" class="btn btn-secondary btn-block" type="button"
-				style="margin-bottom: 0.75rem;">
+			<button id="btn-skip-turn" class="btn btn-secondary btn-block skip-turn-btn" type="button">
 				Passer le tour (0 pt)
 			</button>
 
@@ -106,7 +104,6 @@
 			</div>
 		</section>
 
-		<!-- Historique éditable de la partie en cours -->
 		<section id="history-section" class="card">
 			<div class="section-header">
 				<h2>Historique</h2>
@@ -123,24 +120,20 @@
 		</section>
 	</main>
 
-	<!-- Modale : Gestion des joueurs & ordre -->
 	<dialog id="modal-setup" class="modal">
 		<div class="modal-content">
 			<div class="modal-header">
 				<h3>Gérer les joueurs</h3>
 				<button class="btn-close" data-close="modal-setup" type="button">✕</button>
 			</div>
-
 			<form id="form-add-player" class="add-player-row">
 				<input id="new-player-name" type="text" placeholder="Nouveau joueur..." required maxlength="20" />
 				<button class="btn btn-primary" type="submit">Ajouter</button>
 			</form>
-
 			<div class="modal-sub-header">
 				<span>Sélectionner, éditer et ordonner pour la partie</span>
 			</div>
 			<ul id="setup-players-list" class="players-list"></ul>
-
 			<div class="modal-footer">
 				<button id="btn-new-game" class="btn btn-secondary" type="button">Nouvelle partie</button>
 				<button class="btn btn-primary" data-close="modal-setup" type="button">Fermer</button>
@@ -148,7 +141,6 @@
 		</div>
 	</dialog>
 
-	<!-- Modale : Parties jouées (archivées) -->
 	<dialog id="modal-games-history" class="modal">
 		<div class="modal-content">
 			<div class="modal-header">
@@ -163,7 +155,6 @@
 		</div>
 	</dialog>
 
-	<!-- Modale : Synchronisation PeerJS -->
 	<dialog id="modal-sync" class="modal">
 		<div class="modal-content">
 			<div class="modal-header">
@@ -210,26 +201,21 @@
 			</button>
 
 			<div class="sync-block">
-				<div class="section-header" style="margin-bottom: 0.25rem;">
+				<div class="section-header log-header">
 					<h2>Diagnostic</h2>
-					<div style="display: flex; gap: 0.35rem;">
-						<button id="btn-clear-sync-log" class="btn btn-secondary btn-sm" type="button">
-							Effacer
-						</button>
-						<button id="btn-copy-sync-log" class="btn btn-secondary btn-sm" type="button">
-							Copier le journal
-						</button>
+					<div class="log-actions">
+						<button id="btn-clear-sync-log" class="btn btn-secondary btn-sm" type="button">Effacer</button>
+						<button id="btn-copy-sync-log" class="btn btn-secondary btn-sm" type="button">Copier le
+							journal</button>
 					</div>
 				</div>
-				<pre id="sync-log" class="hint"
-					style="max-height: 140px; overflow: auto; white-space: pre-wrap; font-size: 0.75rem; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 0.5rem;"></pre>
+				<pre id="sync-log" class="hint sync-log-box"></pre>
 			</div>
 
 			<p id="sync-message" class="hint text-center"></p>
 		</div>
 	</dialog>
 
-	<!-- Modale : QR Code plein écran -->
 	<dialog id="modal-qrcode-fullscreen" class="modal-qr-fullscreen">
 		<div class="qr-fullscreen-content">
 			<button id="btn-close-qr-fullscreen" class="btn btn-secondary btn-sm qr-fullscreen-close"
@@ -241,7 +227,6 @@
 		</div>
 	</dialog>
 
-	<!-- Modale : Podium fin de partie -->
 	<dialog id="modal-podium" class="modal">
 		<div class="modal-content">
 			<div class="modal-header">
@@ -257,10 +242,6 @@
 		</div>
 	</dialog>
 
-	<!-- =========================================================
-       TEMPLATES NATIFS (Zéro génération de HTML en chaîne JS)
-       ========================================================= -->
-
 	<template id="tpl-score-card">
 		<button class="score-card" type="button">
 			<span class="player-order"></span>
@@ -268,14 +249,12 @@
 			<span class="player-total">0</span>
 		</button>
 	</template>
-
 	<template id="tpl-sticky-score-pill">
 		<button class="sticky-score-pill" type="button">
 			<span class="sticky-name"></span>
 			<strong class="sticky-total">0</strong>
 		</button>
 	</template>
-
 	<template id="tpl-setup-player-item">
 		<li class="player-item">
 			<div class="player-edit-group">
@@ -292,24 +271,18 @@
 			</div>
 		</li>
 	</template>
-
 	<template id="tpl-history-th">
 		<th class="js-th-text"></th>
 	</template>
-
 	<template id="tpl-history-row">
 		<tr>
 			<td class="round-col js-round-num"></td>
 		</tr>
 	</template>
-
 	<template id="tpl-history-cell">
-		<td>
-			<input type="number" min="0" inputmode="numeric" class="history-input js-history-input"
-				aria-label="Modifier le score" />
-		</td>
+		<td><input type="number" min="0" inputmode="numeric" class="history-input js-history-input"
+				aria-label="Modifier le score" /></td>
 	</template>
-
 	<template id="tpl-podium-item">
 		<li class="podium-item">
 			<span class="podium-rank js-rank"></span>
@@ -317,7 +290,6 @@
 			<strong class="podium-score js-score"></strong>
 		</li>
 	</template>
-
 	<template id="tpl-game-history-item">
 		<li class="game-history-item">
 			<div class="game-history-header">
@@ -326,13 +298,9 @@
 					<span class="hint js-game-rounds-count"></span>
 				</div>
 				<button class="btn btn-icon btn-danger-ghost js-delete-game" type="button"
-					title="Supprimer cette partie">
-					✕
-				</button>
+					title="Supprimer cette partie">✕</button>
 			</div>
-
 			<div class="game-history-scores js-game-scores"></div>
-
 			<details class="game-details">
 				<summary class="game-details-summary">Voir le détail des manches</summary>
 				<div class="table-wrapper">
@@ -346,7 +314,6 @@
 			</details>
 		</li>
 	</template>
-
 	<template id="tpl-game-detail-cell">
 		<td class="js-detail-cell"></td>
 	</template>
