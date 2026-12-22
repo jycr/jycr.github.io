@@ -150,6 +150,19 @@ function finishAndArchiveGame({ openPodium = false } = {}) {
 	}
 }
 
+function handleJoinFromUrl() {
+	const params = new URLSearchParams(window.location.search);
+	const code = params.get('join');
+	if (!code) return;
+
+	const normalized = code.trim().toUpperCase();
+	const input = document.getElementById('join-code-input');
+	if (input) input.value = normalized;
+
+	document.getElementById('modal-sync').showModal();
+	peerSync.joinGame(normalized, () => state);
+}
+
 function bindEvents() {
 	document.getElementById('btn-setup').addEventListener('click', () => {
 		document.getElementById('modal-setup').showModal();
@@ -226,7 +239,13 @@ function bindEvents() {
 				els.roomCodeDisplay.textContent = id;
 				els.hostInfo.classList.remove('hidden');
 				els.qrcodeContainer.replaceChildren();
-				new window.QRCode(els.qrcodeContainer, { text: id, width: 150, height: 150 });
+				const joinUrl = new URL('./', window.location.href);
+				joinUrl.searchParams.set('join', id);
+				new window.QRCode(els.qrcodeContainer, {
+					text: joinUrl.toString(),
+					width: 150,
+					height: 150,
+				});
 			},
 		});
 	});
@@ -236,6 +255,7 @@ function bindEvents() {
 		const code = document.getElementById('join-code-input').value;
 		peerSync.joinGame(code, () => state);
 	});
+	handleJoinFromUrl();
 }
 
 function registerServiceWorker() {
