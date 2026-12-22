@@ -14,6 +14,7 @@ let state = loadState();
 let currentInput = '';
 
 const els = {
+	topbar: document.querySelector('.topbar'),
 	scoreboardSection: document.getElementById('scoreboard-section'),
 	scoreboardList: document.getElementById('scoreboard-list'),
 	stickyScoreboard: document.getElementById('sticky-scoreboard'),
@@ -174,20 +175,21 @@ function finishAndArchiveGame({ openPodium = false } = {}) {
 }
 
 function initStickyScoreboardObserver() {
-	if (!('IntersectionObserver' in window) || !els.scoreboardSection || !els.stickyScoreboard) {
+	if (!els.scoreboardSection || !els.stickyScoreboard) {
 		return;
 	}
 
-	const observer = new IntersectionObserver(
-		(entries) => {
-			const entry = entries[0];
-			const shouldShowSticky = !entry.isIntersecting && entry.boundingClientRect.top < 0;
-			els.stickyScoreboard.classList.toggle('hidden', !shouldShowSticky);
-		},
-		{ threshold: 0 }
-	);
+	const updateStickyVisibility = () => {
+		const topbarHeight = els.topbar ? els.topbar.getBoundingClientRect().height : 54;
+		const rect = els.scoreboardSection.getBoundingClientRect();
+		// Bascule dès que le haut de la carte commence à passer sous la topbar
+		const shouldShowSticky = rect.top <= topbarHeight;
+		els.stickyScoreboard.classList.toggle('hidden', !shouldShowSticky);
+	};
 
-	observer.observe(els.scoreboardSection);
+	window.addEventListener('scroll', updateStickyVisibility, { passive: true });
+	window.addEventListener('resize', updateStickyVisibility, { passive: true });
+	updateStickyVisibility();
 }
 
 function handleJoinFromUrl() {

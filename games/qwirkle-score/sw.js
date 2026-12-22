@@ -1,4 +1,4 @@
-const CACHE_NAME = 'qwirkle-score-4ac850cffdc350b8c7969f6e737dcb90ff1e6336';
+const CACHE_NAME = 'qwirkle-score-v5';
 const ASSETS = [
     './',
     './index.html',
@@ -8,6 +8,7 @@ const ASSETS = [
     './peer.js',
     './render.js',
     './manifest.json',
+    './icon.svg',
 ];
 
 // Installation : mise en cache des fichiers locaux essentiels

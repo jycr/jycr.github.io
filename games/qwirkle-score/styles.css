@@ -132,21 +132,25 @@ body {
 	background: var(--accent);
 }
 
-/* Mini-récap sticky compact (uniquement au défilement) */
+/* Mini-récap sticky compact (dès que le grand scoreboard atteint la topbar) */
 .sticky-scoreboard {
 	position: sticky;
 	top: var(--topbar-height);
 	z-index: 15;
+	width: 100%;
 	background: color-mix(in srgb, var(--surface) 94%, transparent);
 	backdrop-filter: blur(8px);
 	border-bottom: 1px solid var(--border);
-	padding: 0.35rem 0.75rem;
+	padding: 0.35rem 0.65rem;
 	box-shadow: 0 8px 20px rgba(2, 6, 23, 0.45);
 }
 
 .sticky-scoreboard-grid {
 	display: flex;
+	justify-content: center;
+	align-items: stretch;
 	gap: 0.4rem;
+	width: 100%;
 	max-width: 720px;
 	margin: 0 auto;
 	overflow-x: auto;
@@ -159,17 +163,17 @@ body {
 
 .sticky-score-pill {
 	flex: 1 1 0;
-	min-width: 86px;
+	min-width: 0;
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	gap: 0.4rem;
+	gap: 0.35rem;
 	background: var(--surface-alt);
 	color: var(--text);
 	border: 1.5px solid transparent;
 	border-top: 3px solid var(--player-color, var(--primary));
 	border-radius: 8px;
-	padding: 0.28rem 0.55rem;
+	padding: 0.28rem 0.5rem;
 	font-size: 0.82rem;
 	cursor: pointer;
 }
@@ -184,11 +188,13 @@ body {
 	overflow: hidden;
 	text-overflow: ellipsis;
 	font-weight: 600;
+	min-width: 0;
 }
 
 .sticky-total {
 	font-size: 0.98rem;
 	font-variant-numeric: tabular-nums;
+	flex-shrink: 0;
 }
 
 /* Layout principal */
@@ -687,8 +693,12 @@ body {
 		display: block;
 	}
 
+	.sticky-scoreboard-grid {
+		justify-content: flex-start;
+	}
+
 	.sticky-score-pill {
-		flex: 0 0 auto;
-		min-width: 92px;
+		flex: 1 0 92px;
+		max-width: 150px;
 	}
 }
