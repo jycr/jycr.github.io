@@ -455,7 +455,9 @@ body {
 /* Modales */
 .modal {
 	margin: auto;
-	width: min(94vw, 520px);
+	width: min(94vw, 560px);
+	max-height: 94dvh;
+	overflow-y: auto;
 	background: var(--surface);
 	color: var(--text);
 	border: 1px solid var(--border);
@@ -663,6 +665,13 @@ body {
 	border-top: 1px solid var(--border);
 }
 
+.host-info {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	margin-top: 0.5rem;
+}
+
 .room-code {
 	display: flex;
 	flex-direction: column;
@@ -672,7 +681,6 @@ body {
 	background: var(--bg);
 	padding: 0.6rem 0.75rem;
 	border-radius: 10px;
-	margin: 0.5rem 0;
 }
 
 .room-id {
@@ -690,14 +698,80 @@ body {
 	overflow-wrap: anywhere;
 }
 
+/* QR Code SVG vectoriel occupant le maximum d'espace visible */
 .qrcode-box {
 	display: flex;
 	justify-content: center;
+	align-items: center;
+	width: min(100%, 62dvh);
+	aspect-ratio: 1 / 1;
 	padding: 0.75rem;
 	background: #fff;
-	border-radius: 10px;
-	width: fit-content;
+	border-radius: 12px;
 	margin: 0 auto;
+	cursor: zoom-in;
+}
+
+.qrcode-box svg {
+	width: 100%;
+	height: 100%;
+	display: block;
+}
+
+/* Modale QR Code plein écran */
+.modal-qr-fullscreen {
+	width: 100vw;
+	height: 100dvh;
+	max-width: 100vw;
+	max-height: 100dvh;
+	margin: 0;
+	border: none;
+	background: #ffffff;
+	color: #0f172a;
+	padding: 0;
+}
+
+.modal-qr-fullscreen::backdrop {
+	background: #ffffff;
+}
+
+.qr-fullscreen-content {
+	width: 100%;
+	height: 100%;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 1rem;
+	padding: 1rem;
+	cursor: pointer;
+}
+
+.qr-fullscreen-close {
+	position: absolute;
+	top: 1rem;
+	right: 1rem;
+	z-index: 2;
+}
+
+.qrcode-fullscreen-box {
+	width: min(92vw, 84dvh);
+	aspect-ratio: 1 / 1;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.qrcode-fullscreen-box svg {
+	width: 100%;
+	height: 100%;
+	display: block;
+}
+
+.qr-fullscreen-hint {
+	font-size: 0.85rem;
+	color: #475569;
+	text-align: center;
 }
 
 @media (max-width: 640px) {

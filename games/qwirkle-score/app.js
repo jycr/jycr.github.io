@@ -39,6 +39,9 @@ const els = {
 	roomIdDisplay: document.getElementById('room-id-display'),
 	roomTokenDisplay: document.getElementById('room-token-display'),
 	qrcodeContainer: document.getElementById('qrcode-container'),
+	btnQrFullscreen: document.getElementById('btn-qrcode-fullscreen'),
+	modalQrFullscreen: document.getElementById('modal-qrcode-fullscreen'),
+	qrcodeFullscreenContainer: document.getElementById('qrcode-fullscreen-container'),
 };
 
 const tpls = {
@@ -73,6 +76,7 @@ const peerSync = createPeerSync({
 			els.roomIdDisplay.textContent = '';
 			els.roomTokenDisplay.textContent = '';
 			els.qrcodeContainer.replaceChildren();
+			els.qrcodeFullscreenContainer.replaceChildren();
 		}
 	},
 	onRemoteState(incomingState) {
@@ -226,6 +230,79 @@ function openSetupModal() {
 	document.getElementById('modal-setup').showModal();
 }
 
+function buildSvgQrCode(text) {
+	const scratch = document.createElement('div');
+	const instance = new window.QRCode(scratch, {
+		text,
+		width: 256,
+		height: 256,
+		correctLevel: window.QRCode.CorrectLevel.M,
+	});
+
+	// _oQRCode est porté par l'instance QRCode (et non par le <div> scratch)
+	const qr = instance._oQRCode || instance._htOption?.qr;
+	const modules = qr?.modules;
+	const count = qr?.moduleCount;
+
+	if (!modules || !count) {
+		return scratch;
+	}
+
+	const quietZone = 4;
+	const total = count + quietZone * 2;
+	const svgNs = 'http://www.w3.org/2000/svg';
+	const svg = document.createElementNS(svgNs, 'svg');
+	svg.setAttribute('viewBox', `0 0 ${total} ${total}`);
+	svg.setAttribute('shape-rendering', 'crispEdges');
+	svg.setAttribute('role', 'img');
+	svg.setAttribute('aria-label', 'QR Code de synchronisation');
+
+	const bg = document.createElementNS(svgNs, 'rect');
+	bg.setAttribute('x', '0');
+	bg.setAttribute('y', '0');
+	bg.setAttribute('width', String(total));
+	bg.setAttribute('height', String(total));
+	bg.setAttribute('fill', '#ffffff');
+	svg.appendChild(bg);
+
+	const pathParts = [];
+	for (let row = 0; row < count; row++) {
+		let col = 0;
+		while (col < count) {
+			if (!modules[row][col]) {
+				col++;
+				continue;
+			}
+			const startCol = col;
+			while (col < count && modules[row][col]) {
+				col++;
+			}
+			pathParts.push(
+				`M${startCol + quietZone} ${row + quietZone}h${col - startCol}v1h-${col - startCol}z`
+			);
+		}
+	}
+
+	const path = document.createElementNS(svgNs, 'path');
+	path.setAttribute('d', pathParts.join(''));
+	path.setAttribute('fill', '#0f172a');
+	svg.appendChild(path);
+
+	return svg;
+}
+
+function renderQrCodeSvg(text) {
+	const svg = buildSvgQrCode(text);
+	els.qrcodeContainer.replaceChildren(svg);
+}
+
+function openQrFullscreen() {
+	const currentSvg = els.qrcodeContainer.firstElementChild;
+	if (!currentSvg) return;
+	els.qrcodeFullscreenContainer.replaceChildren(currentSvg.cloneNode(true));
+	els.modalQrFullscreen.showModal();
+}
+
 function bindEvents() {
 	els.btnTopbarMenu.addEventListener('click', (e) => {
 		e.stopPropagation();
@@ -256,6 +333,12 @@ function bindEvents() {
 		btn.addEventListener('click', () => {
 			document.getElementById(btn.dataset.close).close();
 		});
+	});
+
+	els.btnQrFullscreen.addEventListener('click', openQrFullscreen);
+	els.qrcodeContainer.addEventListener('click', openQrFullscreen);
+	els.modalQrFullscreen.addEventListener('click', () => {
+		els.modalQrFullscreen.close();
 	});
 
 	document.querySelectorAll('.key[data-key]').forEach((btn) => {
@@ -314,10 +397,9 @@ function bindEvents() {
 				els.roomIdDisplay.textContent = roomId;
 				els.roomTokenDisplay.textContent = `Jeton : ${token}`;
 				els.hostInfo.classList.remove('hidden');
-				els.qrcodeContainer.replaceChildren();
 				const joinUrl = new URL('./', window.location.href);
 				joinUrl.hash = `join=${encodeURIComponent(invite)}`;
-				new window.QRCode(els.qrcodeContainer, { text: joinUrl.toString(), width: 150, height: 150 });
+				renderQrCodeSvg(joinUrl.toString());
 			},
 		});
 	});

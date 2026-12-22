@@ -176,7 +176,10 @@
 						<span id="room-id-display" class="room-id"></span>
 						<span id="room-token-display" class="room-token"></span>
 					</div>
-					<div id="qrcode-container" class="qrcode-box"></div>
+					<div id="qrcode-container" class="qrcode-box" title="Appuyer pour afficher en plein écran"></div>
+					<button id="btn-qrcode-fullscreen" class="btn btn-secondary btn-sm btn-block" type="button">
+						Afficher le QR code en plein écran
+					</button>
 				</div>
 			</div>
 
@@ -195,6 +198,18 @@
 			</button>
 
 			<p id="sync-message" class="hint text-center"></p>
+		</div>
+	</dialog>
+
+	<!-- Modale : QR Code plein écran -->
+	<dialog id="modal-qrcode-fullscreen" class="modal-qr-fullscreen">
+		<div class="qr-fullscreen-content">
+			<button id="btn-close-qr-fullscreen" class="btn btn-secondary btn-sm qr-fullscreen-close"
+				data-close="modal-qrcode-fullscreen" type="button">
+				Fermer ✕
+			</button>
+			<div id="qrcode-fullscreen-container" class="qrcode-fullscreen-box"></div>
+			<p class="qr-fullscreen-hint">Appuyez n'importe où pour fermer</p>
 		</div>
 	</dialog>
 
