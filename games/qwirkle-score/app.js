@@ -18,9 +18,6 @@ const els = {
 	scoreboardList: document.getElementById('scoreboard-list'),
 	stickyScoreboard: document.getElementById('sticky-scoreboard'),
 	stickyScoreboardList: document.getElementById('sticky-scoreboard-list'),
-	roundIndicator: document.getElementById('round-indicator'),
-	activePlayerSwatch: document.getElementById('active-player-swatch'),
-	activePlayerChipName: document.getElementById('active-player-chip-name'),
 	activePlayerName: document.getElementById('active-player-name'),
 	scoreInput: document.getElementById('score-input'),
 	historyHeadRow: document.getElementById('history-head-row'),
@@ -30,6 +27,11 @@ const els = {
 	podiumList: document.getElementById('podium-list'),
 	syncStatusDot: document.getElementById('sync-status-dot'),
 	syncLabel: document.getElementById('sync-label'),
+	menuStatusDot: document.getElementById('menu-status-dot'),
+	menuSyncStatusDot: document.getElementById('menu-sync-status-dot'),
+	menuSyncLabel: document.getElementById('menu-sync-label'),
+	btnTopbarMenu: document.getElementById('btn-topbar-menu'),
+	topbarMenu: document.getElementById('topbar-menu'),
 	syncMessage: document.getElementById('sync-message'),
 	btnDisconnectPeer: document.getElementById('btn-disconnect-peer'),
 	hostInfo: document.getElementById('host-info'),
@@ -49,10 +51,19 @@ const tpls = {
 	gameDetailCell: document.getElementById('tpl-game-detail-cell'),
 };
 
+function setTopbarMenuOpen(open) {
+	els.topbarMenu.classList.toggle('hidden', !open);
+	els.btnTopbarMenu.setAttribute('aria-expanded', String(open));
+}
+
 const peerSync = createPeerSync({
 	onStatus(online, label, message, { activeSession = false } = {}) {
-		els.syncStatusDot.className = `status-dot ${online ? 'online' : 'offline'}`;
+		const dotClass = `status-dot ${online ? 'online' : 'offline'}`;
+		els.syncStatusDot.className = dotClass;
+		els.menuStatusDot.className = dotClass;
+		els.menuSyncStatusDot.className = dotClass;
 		els.syncLabel.textContent = label;
+		els.menuSyncLabel.textContent = label;
 		if (message) els.syncMessage.textContent = message;
 		els.btnDisconnectPeer.classList.toggle('hidden', !activeSession);
 		if (!activeSession) {
@@ -195,17 +206,44 @@ function handleJoinFromUrl() {
 	peerSync.joinGame(rawInvite, () => state);
 }
 
+function openSyncModal() {
+	setTopbarMenuOpen(false);
+	document.getElementById('modal-sync').showModal();
+}
+
+function openGamesHistoryModal() {
+	setTopbarMenuOpen(false);
+	renderer.renderGamesHistory(state);
+	document.getElementById('modal-games-history').showModal();
+}
+
+function openSetupModal() {
+	setTopbarMenuOpen(false);
+	document.getElementById('modal-setup').showModal();
+}
+
 function bindEvents() {
-	document.getElementById('btn-setup').addEventListener('click', () => {
-		document.getElementById('modal-setup').showModal();
+	els.btnTopbarMenu.addEventListener('click', (e) => {
+		e.stopPropagation();
+		const isOpen = !els.topbarMenu.classList.contains('hidden');
+		setTopbarMenuOpen(!isOpen);
 	});
-	document.getElementById('btn-sync').addEventListener('click', () => {
-		document.getElementById('modal-sync').showModal();
+
+	document.addEventListener('click', (e) => {
+		if (!els.topbarMenu.classList.contains('hidden') && !e.target.closest('.topbar-menu-wrap')) {
+			setTopbarMenuOpen(false);
+		}
 	});
-	document.getElementById('btn-games-history').addEventListener('click', () => {
-		renderer.renderGamesHistory(state);
-		document.getElementById('modal-games-history').showModal();
-	});
+
+	document.getElementById('btn-setup').addEventListener('click', openSetupModal);
+	document.getElementById('menu-btn-setup').addEventListener('click', openSetupModal);
+
+	document.getElementById('btn-sync').addEventListener('click', openSyncModal);
+	document.getElementById('menu-btn-sync').addEventListener('click', openSyncModal);
+
+	document.getElementById('btn-games-history').addEventListener('click', openGamesHistoryModal);
+	document.getElementById('menu-btn-games-history').addEventListener('click', openGamesHistoryModal);
+
 	document.getElementById('btn-end-game').addEventListener('click', () => {
 		finishAndArchiveGame({ openPodium: true });
 	});

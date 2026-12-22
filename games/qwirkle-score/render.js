@@ -13,13 +13,6 @@ export function createRenderer(els, tpls, callbacks) {
 
 		if (activePlayers.length === 0) {
 			els.activePlayerName.textContent = 'Aucun joueur';
-			els.roundIndicator.textContent = 'Tour —';
-			if (els.activePlayerSwatch) {
-				els.activePlayerSwatch.style.setProperty('--active-player-color', 'transparent');
-			}
-			if (els.activePlayerChipName) {
-				els.activePlayerChipName.textContent = '—';
-			}
 			return;
 		}
 
@@ -60,18 +53,7 @@ export function createRenderer(els, tpls, callbacks) {
 		els.scoreboardList.appendChild(mainFrag);
 		els.stickyScoreboardList.appendChild(stickyFrag);
 
-		const activePlayer = activePlayers[state.activePlayerIndex];
-		const activeColor = getPlayerColor(activePlayer, state.activePlayerIndex);
-
-		els.activePlayerName.textContent = activePlayer.name;
-		els.roundIndicator.textContent = `Tour ${state.rounds.length + 1}`;
-
-		if (els.activePlayerSwatch) {
-			els.activePlayerSwatch.style.setProperty('--active-player-color', activeColor);
-		}
-		if (els.activePlayerChipName) {
-			els.activePlayerChipName.textContent = activePlayer.name;
-		}
+		els.activePlayerName.textContent = activePlayers[state.activePlayerIndex].name;
 	}
 
 	function renderHistory(state) {
