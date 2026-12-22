@@ -1,263 +1,324 @@
-function randomToken(bytesLength = 12) {
-	const bytes = new Uint8Array(bytesLength);
-	crypto.getRandomValues(bytes);
-	return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+const ROOM_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const MAX_RECONNECT_ATTEMPTS = 3;
+const RECONNECT_BASE_DELAY_MS = 1200;
+
+const ICE_CONFIG = {
+  iceServers: [
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun1.l.google.com:19302' },
+    { urls: 'stun:stun2.l.google.com:19302' },
+  ],
+};
+
+// Profils de signalisation testés en séquence si l'ouverture échoue.
+// Le premier profil utilise le cloud PeerJS par défaut ; les suivants permettent
+// un repli explicite (ex. port 443/TLS ou serveur auto-hébergé si configuré).
+const SIGNAL_PROFILES = [
+  {
+    label: 'PeerJS Cloud',
+    options: {
+      debug: 1,
+      config: ICE_CONFIG,
+    },
+  },
+  {
+    label: 'PeerJS Cloud (TLS 443)',
+    options: {
+      host: '0.peerjs.com',
+      port: 443,
+      path: '/',
+      secure: true,
+      debug: 1,
+      config: ICE_CONFIG,
+    },
+  },
+];
+
+function randomCode(length = 6) {
+  const bytes = new Uint8Array(length);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => ROOM_ALPHABET[b % ROOM_ALPHABET.length]).join('');
 }
 
-function timingSafeEqual(a, b) {
-	if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
-	let diff = 0;
-	for (let i = 0; i < a.length; i += 1) {
-		diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-	}
-	return diff === 0;
+function parseInviteCode(raw) {
+  const cleaned = String(raw || '').trim().toUpperCase();
+  const [roomId, token] = cleaned.split(':');
+  if (!roomId || !token) return null;
+  return { roomId: roomId.trim(), token: token.trim() };
+}
+
+function formatPeerError(err) {
+  const type = err?.type || 'unknown-error';
+  const detail = err?.message ? ` — ${err.message}` : '';
+  return `[${type}]${detail}`;
 }
 
 export function createPeerSync({ onStatus, onRemoteState }) {
-	let peer = null;
-	let role = null; // 'host' | 'client' | null
-	let roomId = null;
-	let roomToken = null;
-	let getStateRef = null;
-	let manualDisconnect = false;
-	let reconnectTimer = null;
-	let reconnectAttempts = 0;
+  let peer = null;
+  let connections = [];
+  let role = null; // 'host' | 'guest' | null
+  let roomToken = null;
+  let currentRoomId = null;
+  let getLatestState = null;
+  let manualDisconnect = false;
+  let reconnectTimer = null;
+  let reconnectAttempts = 0;
+  let profileIndex = 0;
+  let sessionEstablished = false;
 
-	// Map<DataConnection, { authenticated: boolean }>
-	const peers = new Map();
-	const MAX_RECONNECT_ATTEMPTS = 6;
-	const MAX_PAYLOAD_BYTES = 256 * 1024;
+  function clearReconnectTimer() {
+    if (reconnectTimer) {
+      clearTimeout(reconnectTimer);
+      reconnectTimer = null;
+    }
+  }
 
-	function clearReconnectTimer() {
-		if (reconnectTimer !== null) {
-			clearTimeout(reconnectTimer);
-			reconnectTimer = null;
-		}
-	}
+  function cleanupPeerOnly() {
+    clearReconnectTimer();
+    connections.forEach((conn) => {
+      try {
+        conn.close();
+      } catch {}
+    });
+    connections = [];
 
-	function cleanupPeer() {
-		clearReconnectTimer();
-		for (const conn of peers.keys()) {
-			try {
-				conn.close();
-			} catch { }
-		}
-		peers.clear();
-		if (peer) {
-			try {
-				peer.destroy();
-			} catch { }
-			peer = null;
-		}
-	}
+    if (peer) {
+      peer.removeAllListeners?.();
+      try {
+        peer.destroy();
+      } catch {}
+      peer = null;
+    }
+  }
 
-	function broadcastState(state) {
-		const payload = { type: 'SYNC_STATE', token: roomToken, state };
-		for (const [conn, meta] of peers.entries()) {
-			if (!conn.open) continue;
-			if (role === 'host' && !meta.authenticated) continue;
-			conn.send(payload);
-		}
-	}
+  function disconnect(message = 'Déconnecté.') {
+    manualDisconnect = true;
+    role = null;
+    roomToken = null;
+    currentRoomId = null;
+    sessionEstablished = false;
+    reconnectAttempts = 0;
+    profileIndex = 0;
+    cleanupPeerOnly();
+    onStatus(false, 'Hors ligne', message, { activeSession: false });
+  }
 
-	function scheduleReconnect(reasonLabel) {
-		if (manualDisconnect || role !== 'client' || !roomId || !roomToken || !getStateRef) return;
-		if (reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) {
-			onStatus(false, 'Hors ligne', 'Reconnexion abandonnée.', { activeSession: true });
-			return;
-		}
-		reconnectAttempts += 1;
-		const delayMs = Math.min(15000, 1000 * 2 ** (reconnectAttempts - 1));
-		onStatus(
-			false,
-			'Reconnexion...',
-			`${reasonLabel} (${reconnectAttempts}/${MAX_RECONNECT_ATTEMPTS})...`,
-			{ activeSession: true }
-		);
-		clearReconnectTimer();
-		reconnectTimer = setTimeout(() => {
-			if (!manualDisconnect && role === 'client') {
-				openClientPeer(roomId, roomToken, getStateRef, true);
-			}
-		}, delayMs);
-	}
+  function sendStateToConn(conn, state) {
+    if (!conn || !conn.open) return;
+    conn.send({ type: 'state', token: roomToken, payload: state });
+  }
 
-	function attachConnection(conn, getState) {
-		peers.set(conn, { authenticated: false });
+  function broadcastState(state) {
+    if (!roomToken) return;
+    connections.forEach((conn) => sendStateToConn(conn, state));
+  }
 
-		conn.on('open', () => {
-			if (role === 'client') {
-				conn.send({ type: 'AUTH', token: roomToken });
-			}
-		});
+  function attachConnectionHandlers(conn, { isHost }) {
+    conn.on('open', () => {
+      if (!connections.includes(conn)) {
+        connections.push(conn);
+      }
+      if (isHost && getLatestState) {
+        sendStateToConn(conn, getLatestState());
+      }
+      onStatus(true, 'Synchronisé', 'Connexion P2P active.', { activeSession: true });
+    });
 
-		conn.on('data', (data) => {
-			if (!data || typeof data !== 'object') return;
-			const estimatedSize = JSON.stringify(data).length;
-			if (estimatedSize > MAX_PAYLOAD_BYTES) return;
+    conn.on('data', (msg) => {
+      if (!msg || msg.type !== 'state' || msg.token !== roomToken) return;
+      if (isHost) {
+        connections.forEach((other) => {
+          if (other !== conn && other.open) {
+            other.send(msg);
+          }
+        });
+      }
+      onRemoteState(msg.payload);
+    });
 
-			if (role === 'host') {
-				if (data.type === 'AUTH') {
-					if (timingSafeEqual(data.token, roomToken)) {
-						peers.set(conn, { authenticated: true });
-						const authCount = Array.from(peers.values()).filter((m) => m.authenticated).length;
-						onStatus(true, 'Hôte connecté', `Connecté (${authCount} appareil(s))`, {
-							activeSession: true,
-						});
-						if (conn.open) conn.send({ type: 'AUTH_OK' });
-						conn.send({ type: 'SYNC_STATE', token: roomToken, state: getState() });
-					} else {
-						if (conn.open) conn.send({ type: 'AUTH_FAIL' });
-						conn.close();
-					}
-					return;
-				}
-				const meta = peers.get(conn);
-				if (!meta?.authenticated) {
-					conn.close();
-					return;
-				}
-				if (data.type === 'SYNC_STATE' && data.state) {
-					onRemoteState(data.state);
-					broadcastState(data.state);
-				}
-			} else if (role === 'client') {
-				if (data.type === 'AUTH_OK') {
-					peers.set(conn, { authenticated: true });
-					reconnectAttempts = 0;
-					clearReconnectTimer();
-					onStatus(true, 'Connecté', 'Synchronisation sécurisée active.', { activeSession: true });
-					return;
-				}
-				if (data.type === 'AUTH_FAIL') {
-					manualDisconnect = true;
-					cleanupPeer();
-					onStatus(false, 'Refusé', 'Jeton d’invitation invalide.', { activeSession: false });
-					return;
-				}
-				if (data.type === 'SYNC_STATE' && timingSafeEqual(data.token, roomToken) && data.state) {
-					peers.set(conn, { authenticated: true });
-					onRemoteState(data.state);
-				}
-			}
-		});
+    conn.on('close', () => {
+      connections = connections.filter((c) => c !== conn);
+      if (!isHost && !manualDisconnect) {
+        onStatus(false, 'Reconnexion...', 'Connexion P2P fermée par l’hôte.', { activeSession: true });
+      }
+    });
 
-		conn.on('close', () => {
-			peers.delete(conn);
-			if (manualDisconnect) return;
-			if (role === 'host') {
-				const authCount = Array.from(peers.values()).filter((m) => m.authenticated).length;
-				onStatus(
-					authCount > 0,
-					authCount > 0 ? 'Hôte actif' : 'En attente',
-					`Pairs authentifiés : ${authCount}`,
-					{ activeSession: true }
-				);
-			} else if (role === 'client' && peers.size === 0) {
-				scheduleReconnect('Connexion interrompue');
-			}
-		});
+    conn.on('error', (err) => {
+      onStatus(
+        sessionEstablished,
+        sessionEstablished ? 'Synchronisé' : 'Erreur P2P',
+        `Canal P2P : ${formatPeerError(err)}`,
+        { activeSession: true }
+      );
+    });
+  }
 
-		conn.on('error', () => {
-			if (!manualDisconnect && role === 'client') scheduleReconnect('Erreur de liaison');
-		});
-	}
+  function scheduleReconnect(reasonLabel) {
+    if (manualDisconnect || !peer || peer.destroyed) return;
 
-	function startHost({ getState, onRoomReady }) {
-		if (typeof window.Peer === 'undefined') {
-			onStatus(false, 'Erreur', 'PeerJS non chargé.', { activeSession: false });
-			return;
-		}
-		manualDisconnect = false;
-		role = 'host';
-		getStateRef = getState;
-		reconnectAttempts = 0;
-		cleanupPeer();
+    if (reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) {
+      onStatus(
+        false,
+        'Signalisation perdue',
+        `${reasonLabel} (${MAX_RECONNECT_ATTEMPTS} tentatives épuisées). Réessayez ou changez de réseau.`,
+        { activeSession: true }
+      );
+      return;
+    }
 
-		roomId = `QWK-${randomToken(6)}`;
-		roomToken = randomToken(16);
-		peer = new window.Peer(roomId);
+    reconnectAttempts += 1;
+    const delay = RECONNECT_BASE_DELAY_MS * reconnectAttempts;
+    onStatus(
+      false,
+      'Reconnexion...',
+      `${reasonLabel} — nouvelle tentative ${reconnectAttempts}/${MAX_RECONNECT_ATTEMPTS} dans ${(delay / 1000).toFixed(1)}s.`,
+      { activeSession: true }
+    );
 
-		peer.on('open', (id) => {
-			onRoomReady({ roomId: id, token: roomToken });
-			onStatus(true, 'Hôte actif', 'En attente des autres joueurs...', { activeSession: true });
-		});
+    clearReconnectTimer();
+    reconnectTimer = setTimeout(() => {
+      if (manualDisconnect || !peer || peer.destroyed) return;
+      try {
+        peer.reconnect();
+      } catch (err) {
+        onStatus(false, 'Signalisation perdue', `Échec reconnexion ${formatPeerError(err)}`, {
+          activeSession: true,
+        });
+      }
+    }, delay);
+  }
 
-		peer.on('connection', (conn) => {
-			attachConnection(conn, getState);
-		});
+  function openPeerSession({ desiredId, onOpen, onJoinTarget }) {
+    if (typeof window.Peer !== 'function') {
+      onStatus(false, 'Indisponible', 'PeerJS n’est pas chargé.', { activeSession: false });
+      return;
+    }
 
-		peer.on('disconnected', () => {
-			if (!manualDisconnect && peer) {
-				try {
-					peer.reconnect();
-				} catch { }
-			}
-		});
+    manualDisconnect = false;
+    cleanupPeerOnly();
 
-		peer.on('error', (err) => {
-			if (!manualDisconnect) {
-				onStatus(false, 'Erreur', err.message || 'Erreur PeerJS.', { activeSession: true });
-			}
-		});
-	}
+    const tryProfile = (idx) => {
+      if (manualDisconnect) return;
+      profileIndex = idx;
+      const profile = SIGNAL_PROFILES[idx];
 
-	function openClientPeer(id, token, getState, isRetry = false) {
-		cleanupPeer();
-		peer = new window.Peer();
-		peer.on('open', () => {
-			if (manualDisconnect) return;
-			const conn = peer.connect(id, { reliable: true });
-			attachConnection(conn, getState);
-		});
-		peer.on('disconnected', () => {
-			if (!manualDisconnect && role === 'client') scheduleReconnect('Signalisation perdue');
-		});
-		peer.on('error', (err) => {
-			if (manualDisconnect) return;
-			if (!isRetry && err?.type === 'peer-unavailable') {
-				onStatus(false, 'Introuvable', 'Salon introuvable ou hôte hors ligne.', {
-					activeSession: true,
-				});
-			}
-			scheduleReconnect(err?.message || 'Erreur PeerJS');
-		});
-	}
+      onStatus(
+        false,
+        'Connexion...',
+        `Signalisation via ${profile.label}${idx > 0 ? ' (repli)' : ''}…`,
+        { activeSession: true }
+      );
 
-	function joinGame(inviteInput, getState) {
-		if (typeof window.Peer === 'undefined') {
-			onStatus(false, 'Erreur', 'PeerJS non chargé.', { activeSession: false });
-			return;
-		}
-		const raw = String(inviteInput || '').trim();
-		const [idPart, tokenPart] = raw.split(':');
-		const id = (idPart || '').trim();
-		const token = (tokenPart || '').trim();
-		if (!id || !token) {
-			onStatus(false, 'Erreur', 'Format attendu : SALON:JETON (via le QR code).', {
-				activeSession: false,
-			});
-			return;
-		}
-		manualDisconnect = false;
-		role = 'client';
-		roomId = id;
-		roomToken = token;
-		getStateRef = getState;
-		reconnectAttempts = 0;
-		onStatus(false, 'Connexion...', 'Vérification du jeton...', { activeSession: true });
-		openClientPeer(id, token, getState, false);
-	}
+      let opened = false;
+      const instance = desiredId
+        ? new window.Peer(desiredId, profile.options)
+        : new window.Peer(profile.options);
+      peer = instance;
 
-	function disconnect() {
-		manualDisconnect = true;
-		role = null;
-		roomId = null;
-		roomToken = null;
-		reconnectAttempts = 0;
-		cleanupPeer();
-		onStatus(false, 'Synchroniser', 'Déconnecté.', { activeSession: false });
-	}
+      instance.on('open', (id) => {
+        if (manualDisconnect || peer !== instance) return;
+        opened = true;
+        reconnectAttempts = 0;
+        sessionEstablished = true;
+        onOpen?.(id);
+        if (role === 'host') {
+          onStatus(true, 'Hébergeur', `Salon ${id} prêt (${profile.label}).`, {
+            activeSession: true,
+          });
+        } else if (role === 'guest' && onJoinTarget) {
+          const conn = instance.connect(onJoinTarget, { reliable: true });
+          attachConnectionHandlers(conn, { isHost: false });
+        }
+      });
 
-	return { startHost, joinGame, broadcastState, disconnect };
+      instance.on('connection', (conn) => {
+        if (manualDisconnect || peer !== instance) return;
+        attachConnectionHandlers(conn, { isHost: true });
+      });
+
+      instance.on('disconnected', () => {
+        if (manualDisconnect || peer !== instance) return;
+        scheduleReconnect(`Signalisation perdue (${profile.label})`);
+      });
+
+      instance.on('error', (err) => {
+        if (manualDisconnect || peer !== instance) return;
+        const formatted = formatPeerError(err);
+
+        // Si la session n'a jamais pu s'ouvrir et qu'un profil de repli existe, basculer dessus
+        const canFallback =
+          !opened &&
+          idx + 1 < SIGNAL_PROFILES.length &&
+          err?.type !== 'unavailable-id' &&
+          err?.type !== 'browser-incompatible';
+
+        if (canFallback) {
+          cleanupPeerOnly();
+          tryProfile(idx + 1);
+          return;
+        }
+
+        if (err?.type === 'unavailable-id' && role === 'host') {
+          const nextId = randomCode(6);
+          currentRoomId = nextId;
+          openPeerSession({ desiredId: nextId, onOpen });
+          return;
+        }
+
+        const label =
+          err?.type === 'peer-unavailable'
+            ? 'Salon introuvable'
+            : opened
+              ? 'Signalisation perdue'
+              : 'Erreur signalisation';
+
+        onStatus(false, label, `${formatted} [${profile.label}]`, { activeSession: true });
+      });
+    };
+
+    tryProfile(0);
+  }
+
+  function startHost({ getState, onRoomReady }) {
+    role = 'host';
+    getLatestState = getState;
+    roomToken = randomCode(8);
+    currentRoomId = randomCode(6);
+    sessionEstablished = false;
+
+    openPeerSession({
+      desiredId: currentRoomId,
+      onOpen(roomId) {
+        onRoomReady?.({ roomId, token: roomToken });
+      },
+    });
+  }
+
+  function joinGame(rawCode, getState) {
+    const parsed = parseInviteCode(rawCode);
+    if (!parsed) {
+      onStatus(false, 'Code invalide', 'Format attendu : SALON:JETON', { activeSession: false });
+      return;
+    }
+
+    role = 'guest';
+    getLatestState = getState;
+    currentRoomId = parsed.roomId;
+    roomToken = parsed.token;
+    sessionEstablished = false;
+
+    openPeerSession({
+      desiredId: null,
+      onJoinTarget: parsed.roomId,
+    });
+  }
+
+  onStatus(false, 'Hors ligne', 'Prêt pour la synchronisation P2P.', { activeSession: false });
+
+  return {
+    startHost,
+    joinGame,
+    broadcastState,
+    disconnect,
+  };
 }

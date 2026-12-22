@@ -176,6 +176,15 @@
 						<span id="room-id-display" class="room-id"></span>
 						<span id="room-token-display" class="room-token"></span>
 					</div>
+					<button id="btn-share-join-url" class="btn btn-primary btn-sm btn-block" type="button">
+						Partager l'invitation
+					</button>
+					<button id="btn-copy-invite-code" class="btn btn-secondary btn-sm btn-block" type="button">
+						Copier le code SALON:JETON
+					</button>
+					<button id="btn-copy-join-url" class="btn btn-secondary btn-sm btn-block" type="button">
+						Copier le lien d'invitation
+					</button>
 					<div id="qrcode-container" class="qrcode-box" title="Appuyer pour afficher en plein écran"></div>
 					<button id="btn-qrcode-fullscreen" class="btn btn-secondary btn-sm btn-block" type="button">
 						Afficher le QR code en plein écran
@@ -185,12 +194,10 @@
 
 			<hr class="divider" />
 
-			<form id="form-join-game" class="sync-block">
+			<form id="form-join-game" class="sync-block join-form-stack">
 				<label for="join-code-input" class="hint">Rejoindre une partie existante :</label>
-				<div class="add-player-row">
-					<input id="join-code-input" type="text" placeholder="Ex: SALON:JETON" required />
-					<button class="btn btn-secondary" type="submit">Rejoindre</button>
-				</div>
+				<input id="join-code-input" type="text" placeholder="Ex: SALON:JETON" required />
+				<button class="btn btn-secondary btn-block" type="submit">Rejoindre</button>
 			</form>
 
 			<button id="btn-disconnect-peer" class="btn btn-danger btn-sm btn-block hidden" type="button">

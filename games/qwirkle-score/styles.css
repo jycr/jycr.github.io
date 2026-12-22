@@ -866,3 +866,19 @@ body {
 		max-width: 150px;
 	}
 }
+
+.sync-block {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+}
+
+.join-form-stack input {
+	width: 100%;
+	background: var(--bg);
+	border: 1px solid var(--border);
+	border-radius: 10px;
+	color: var(--text);
+	padding: 0.6rem 0.75rem;
+	font-size: 0.95rem;
+}

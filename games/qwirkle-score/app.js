@@ -10,8 +10,14 @@ import {
 import { createRenderer } from './render.js';
 import { createPeerSync } from './peer.js';
 
+const SHARE_JOIN_URL_LABEL = "Partager l'invitation";
+const COPY_INVITE_CODE_LABEL = 'Copier le code SALON:JETON';
+const COPY_JOIN_URL_LABEL = "Copier le lien d'invitation";
+
 let state = loadState();
 let currentInput = '';
+let currentInviteCode = '';
+let currentJoinUrl = '';
 
 const els = {
 	topbar: document.querySelector('.topbar'),
@@ -39,6 +45,9 @@ const els = {
 	hostInfo: document.getElementById('host-info'),
 	roomIdDisplay: document.getElementById('room-id-display'),
 	roomTokenDisplay: document.getElementById('room-token-display'),
+	btnShareJoinUrl: document.getElementById('btn-share-join-url'),
+	btnCopyInviteCode: document.getElementById('btn-copy-invite-code'),
+	btnCopyJoinUrl: document.getElementById('btn-copy-join-url'),
 	qrcodeContainer: document.getElementById('qrcode-container'),
 	btnQrFullscreen: document.getElementById('btn-qrcode-fullscreen'),
 	modalQrFullscreen: document.getElementById('modal-qrcode-fullscreen'),
@@ -76,6 +85,11 @@ const peerSync = createPeerSync({
 			els.hostInfo.classList.add('hidden');
 			els.roomIdDisplay.textContent = '';
 			els.roomTokenDisplay.textContent = '';
+			currentInviteCode = '';
+			currentJoinUrl = '';
+			els.btnShareJoinUrl.textContent = SHARE_JOIN_URL_LABEL;
+			els.btnCopyInviteCode.textContent = COPY_INVITE_CODE_LABEL;
+			els.btnCopyJoinUrl.textContent = COPY_JOIN_URL_LABEL;
 			els.qrcodeContainer.replaceChildren();
 			els.qrcodeFullscreenContainer.replaceChildren();
 		}
@@ -237,6 +251,84 @@ function openSetupModal() {
 	document.getElementById('modal-setup').showModal();
 }
 
+async function copyTextToClipboard(text) {
+	if (navigator.clipboard?.writeText) {
+		await navigator.clipboard.writeText(text);
+		return;
+	}
+
+	const textarea = document.createElement('textarea');
+	textarea.value = text;
+	textarea.setAttribute('readonly', '');
+	textarea.style.position = 'fixed';
+	textarea.style.opacity = '0';
+	document.body.appendChild(textarea);
+	textarea.select();
+	const ok = document.execCommand('copy');
+	document.body.removeChild(textarea);
+	if (!ok) throw new Error('copy-failed');
+}
+
+function bindCopyButton(button, getValue, defaultLabel, copiedLabel) {
+	let resetTimer = null;
+	button.addEventListener('click', async () => {
+		const value = getValue();
+		if (!value) return;
+		if (resetTimer) window.clearTimeout(resetTimer);
+		try {
+			await copyTextToClipboard(value);
+			button.textContent = copiedLabel;
+		} catch {
+			button.textContent = 'Copie impossible';
+		}
+		resetTimer = window.setTimeout(() => {
+			button.textContent = defaultLabel;
+		}, 1800);
+	});
+}
+
+function bindShareButton(button) {
+	let resetTimer = null;
+	button.addEventListener('click', async () => {
+		if (!currentJoinUrl) return;
+		if (resetTimer) window.clearTimeout(resetTimer);
+
+		const shareData = {
+			title: 'Qwirkle Score',
+			text: currentInviteCode
+				? `Rejoins ma partie Qwirkle (code ${currentInviteCode}) :`
+				: 'Rejoins ma partie Qwirkle :',
+			url: currentJoinUrl,
+		};
+
+		if (typeof navigator.share === 'function') {
+			try {
+				await navigator.share(shareData);
+				button.textContent = 'Partagé ✓';
+			} catch (err) {
+				if (err?.name === 'AbortError') return;
+				try {
+					await copyTextToClipboard(currentJoinUrl);
+					button.textContent = 'Lien copié ✓';
+				} catch {
+					button.textContent = 'Partage impossible';
+				}
+			}
+		} else {
+			try {
+				await copyTextToClipboard(currentJoinUrl);
+				button.textContent = 'Lien copié ✓';
+			} catch {
+				button.textContent = 'Partage non supporté';
+			}
+		}
+
+		resetTimer = window.setTimeout(() => {
+			button.textContent = SHARE_JOIN_URL_LABEL;
+		}, 1800);
+	});
+}
+
 function buildSvgQrCode(text) {
 	const scratch = document.createElement('div');
 	const instance = new window.QRCode(scratch, {
@@ -341,6 +433,20 @@ function bindEvents() {
 		});
 	});
 
+	bindShareButton(els.btnShareJoinUrl);
+	bindCopyButton(
+		els.btnCopyInviteCode,
+		() => currentInviteCode,
+		COPY_INVITE_CODE_LABEL,
+		'Code copié ✓'
+	);
+	bindCopyButton(
+		els.btnCopyJoinUrl,
+		() => currentJoinUrl,
+		COPY_JOIN_URL_LABEL,
+		'Lien copié ✓'
+	);
+
 	els.btnQrFullscreen.addEventListener('click', openQrFullscreen);
 	els.qrcodeContainer.addEventListener('click', openQrFullscreen);
 	els.modalQrFullscreen.addEventListener('click', () => {
@@ -400,12 +506,17 @@ function bindEvents() {
 			getState: () => state,
 			onRoomReady({ roomId, token }) {
 				const invite = `${roomId}:${token}`;
+				currentInviteCode = invite;
 				els.roomIdDisplay.textContent = roomId;
 				els.roomTokenDisplay.textContent = `Jeton : ${token}`;
 				els.hostInfo.classList.remove('hidden');
 				const joinUrl = new URL('./', window.location.href);
 				joinUrl.hash = `join=${encodeURIComponent(invite)}`;
-				renderQrCodeSvg(joinUrl.toString());
+				currentJoinUrl = joinUrl.toString();
+				els.btnShareJoinUrl.textContent = SHARE_JOIN_URL_LABEL;
+				els.btnCopyInviteCode.textContent = COPY_INVITE_CODE_LABEL;
+				els.btnCopyJoinUrl.textContent = COPY_JOIN_URL_LABEL;
+				renderQrCodeSvg(currentJoinUrl);
 			},
 		});
 	});
