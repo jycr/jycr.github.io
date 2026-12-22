@@ -47,11 +47,13 @@ body {
 	display: flex;
 	align-items: center;
 	gap: 0.5rem;
+	min-width: 0;
 }
 
 .brand h1 {
 	font-size: 1.1rem;
 	font-weight: 700;
+	white-space: nowrap;
 }
 
 .dot {
@@ -59,6 +61,7 @@ body {
 	height: 10px;
 	border-radius: 50%;
 	background: var(--accent);
+	flex-shrink: 0;
 }
 
 .topbar .badge-round {
@@ -68,6 +71,35 @@ body {
 	background: var(--surface-alt);
 	border: 1px solid var(--border);
 	white-space: nowrap;
+}
+
+.active-player-indicator {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	font-size: 0.78rem;
+	font-weight: 600;
+	color: var(--text);
+	background: var(--surface-alt);
+	border: 1px solid var(--border);
+	border-radius: 999px;
+	padding: 0.14rem 0.52rem 0.14rem 0.38rem;
+	max-width: 132px;
+	white-space: nowrap;
+}
+
+.player-swatch {
+	width: 9px;
+	height: 9px;
+	border-radius: 50%;
+	flex-shrink: 0;
+	background: var(--active-player-color, var(--primary));
+	box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.2);
+}
+
+.active-player-chip-name {
+	overflow: hidden;
+	text-overflow: ellipsis;
 }
 
 .topbar-actions {
@@ -641,46 +673,6 @@ body {
 	}
 }
 
-@media (max-width: 480px) {
-	.brand h1 {
-		font-size: 0.98rem;
-	}
-
-	.topbar .badge-round {
-		font-size: 0.7rem;
-		padding: 0.12rem 0.42rem;
-	}
-}
-
-.active-player-indicator {
-	display: inline-flex;
-	align-items: center;
-	gap: 0.35rem;
-	font-size: 0.78rem;
-	font-weight: 600;
-	color: var(--text);
-	background: var(--surface-alt);
-	border: 1px solid var(--border);
-	border-radius: 999px;
-	padding: 0.14rem 0.52rem 0.14rem 0.38rem;
-	max-width: 132px;
-	white-space: nowrap;
-}
-
-.player-swatch {
-	width: 9px;
-	height: 9px;
-	border-radius: 50%;
-	flex-shrink: 0;
-	background: var(--active-player-color, var(--primary));
-	box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.2);
-}
-
-.active-player-chip-name {
-	overflow: hidden;
-	text-overflow: ellipsis;
-}
-
 @media (max-width: 560px) {
 	.active-player-indicator {
 		max-width: 28px;
@@ -689,5 +681,16 @@ body {
 
 	.active-player-chip-name {
 		display: none;
+	}
+}
+
+@media (max-width: 480px) {
+	.brand h1 {
+		font-size: 0.98rem;
+	}
+
+	.topbar .badge-round {
+		font-size: 0.7rem;
+		padding: 0.12rem 0.42rem;
 	}
 }

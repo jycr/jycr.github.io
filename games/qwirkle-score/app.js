@@ -19,6 +19,8 @@ const els = {
 	stickyScoreboard: document.getElementById('sticky-scoreboard'),
 	stickyScoreboardList: document.getElementById('sticky-scoreboard-list'),
 	roundIndicator: document.getElementById('round-indicator'),
+	activePlayerSwatch: document.getElementById('active-player-swatch'),
+	activePlayerChipName: document.getElementById('active-player-chip-name'),
 	activePlayerName: document.getElementById('active-player-name'),
 	scoreInput: document.getElementById('score-input'),
 	historyHeadRow: document.getElementById('history-head-row'),
@@ -32,8 +34,6 @@ const els = {
 	hostInfo: document.getElementById('host-info'),
 	roomCodeDisplay: document.getElementById('room-code-display'),
 	qrcodeContainer: document.getElementById('qrcode-container'),
-	activePlayerSwatch: document.getElementById('active-player-swatch'),
-	activePlayerChipName: document.getElementById('active-player-chip-name'),
 };
 
 const tpls = {
@@ -173,6 +173,41 @@ function initStickyScoreboardObserver() {
 	observer.observe(els.scoreboardSection);
 }
 
+function handleJoinFromUrl() {
+	const params = new URLSearchParams(window.location.search);
+	const rawCode = params.get('join');
+	if (!rawCode) return;
+
+	const code = rawCode.trim().toUpperCase();
+	if (!code) return;
+
+	const joinInput = document.getElementById('join-code-input');
+	if (joinInput) joinInput.value = code;
+
+	// Nettoie ?join= de l'URL pour éviter une reconnexion involontaire au rafraîchissement
+	const cleanUrl = new URL('./', window.location.href);
+	window.history.replaceState(null, '', cleanUrl.pathname + cleanUrl.hash);
+
+	document.getElementById('modal-sync').showModal();
+	els.syncMessage.textContent = `Connexion à ${code}...`;
+
+	const tryJoin = () => {
+		if (typeof window.Peer !== 'undefined') {
+			peerSync.joinGame(code, () => state);
+			return true;
+		}
+		return false;
+	};
+
+	if (!tryJoin()) {
+		window.addEventListener('load', () => {
+			if (!tryJoin()) {
+				els.syncMessage.textContent = 'PeerJS indisponible hors ligne.';
+			}
+		}, { once: true });
+	}
+}
+
 function bindEvents() {
 	document.getElementById('btn-setup').addEventListener('click', () => {
 		document.getElementById('modal-setup').showModal();
@@ -274,4 +309,5 @@ function registerServiceWorker() {
 bindEvents();
 renderer.renderAll(state);
 initStickyScoreboardObserver();
+handleJoinFromUrl();
 registerServiceWorker();

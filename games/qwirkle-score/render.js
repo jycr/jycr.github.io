@@ -60,7 +60,6 @@ export function createRenderer(els, tpls, callbacks) {
 		els.scoreboardList.appendChild(mainFrag);
 		els.stickyScoreboardList.appendChild(stickyFrag);
 
-		els.activePlayerName.textContent = activePlayers[state.activePlayerIndex].name;
 		const activePlayer = activePlayers[state.activePlayerIndex];
 		const activeColor = getPlayerColor(activePlayer, state.activePlayerIndex);
 
@@ -73,7 +72,6 @@ export function createRenderer(els, tpls, callbacks) {
 		if (els.activePlayerChipName) {
 			els.activePlayerChipName.textContent = activePlayer.name;
 		}
-		els.roundIndicator.textContent = `Tour ${state.rounds.length + 1}`;
 	}
 
 	function renderHistory(state) {
