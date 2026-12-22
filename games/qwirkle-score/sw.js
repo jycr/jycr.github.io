@@ -1,12 +1,16 @@
-const CACHE_NAME = 'qwirkle-score-3da276b03a8a00f1b220d2f767bdb2814e3b34ef';
+const CACHE_NAME = 'qwirkle-score-0e44699040fd08dd8e985eeed219f6f73c395e8';
 const ASSETS = [
     './',
     './index.html',
-    './styles.css',
+    './styles/base.css',
+    './styles/scoreboard.css',
+    './styles/modals.css',
     './app.js',
     './state.js',
     './peer.js',
     './render.js',
+    './qr.js',
+    './sync-ui.js',
     './manifest.json',
     './icon.svg',
 ];
