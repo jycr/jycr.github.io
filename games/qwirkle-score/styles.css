@@ -61,6 +61,15 @@ body {
 	background: var(--accent);
 }
 
+.topbar .badge-round {
+	font-size: 0.75rem;
+	padding: 0.15rem 0.5rem;
+	color: var(--text);
+	background: var(--surface-alt);
+	border: 1px solid var(--border);
+	white-space: nowrap;
+}
+
 .topbar-actions {
 	display: flex;
 	gap: 0.45rem;
@@ -83,6 +92,65 @@ body {
 	background: var(--accent);
 }
 
+/* Mini-récap sticky compact (uniquement au défilement) */
+.sticky-scoreboard {
+	position: sticky;
+	top: var(--topbar-height);
+	z-index: 15;
+	background: color-mix(in srgb, var(--surface) 94%, transparent);
+	backdrop-filter: blur(8px);
+	border-bottom: 1px solid var(--border);
+	padding: 0.35rem 0.75rem;
+	box-shadow: 0 8px 20px rgba(2, 6, 23, 0.45);
+}
+
+.sticky-scoreboard-grid {
+	display: flex;
+	gap: 0.4rem;
+	max-width: 720px;
+	margin: 0 auto;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+
+.sticky-scoreboard-grid::-webkit-scrollbar {
+	display: none;
+}
+
+.sticky-score-pill {
+	flex: 1 1 0;
+	min-width: 86px;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.4rem;
+	background: var(--surface-alt);
+	color: var(--text);
+	border: 1.5px solid transparent;
+	border-top: 3px solid var(--player-color, var(--primary));
+	border-radius: 8px;
+	padding: 0.28rem 0.55rem;
+	font-size: 0.82rem;
+	cursor: pointer;
+}
+
+.sticky-score-pill.active {
+	border-color: var(--player-color, var(--primary));
+	background: color-mix(in srgb, var(--player-color, var(--primary)) 22%, var(--surface-alt));
+}
+
+.sticky-name {
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-weight: 600;
+}
+
+.sticky-total {
+	font-size: 0.98rem;
+	font-variant-numeric: tabular-nums;
+}
+
 /* Layout principal */
 .container {
 	width: 100%;
@@ -99,58 +167,6 @@ body {
 	border: 1px solid var(--border);
 	border-radius: var(--radius);
 	padding: 1rem;
-}
-
-/* Scoreboard sticky compact */
-#scoreboard-section {
-	position: sticky;
-	top: var(--topbar-height);
-	z-index: 15;
-	padding: 0.4rem 0.65rem;
-	box-shadow: 0 8px 20px rgba(2, 6, 23, 0.45);
-}
-
-#scoreboard-section .section-header {
-	display: none;
-}
-
-#scoreboard-section .scoreboard-grid {
-	display: flex;
-	flex-direction: row;
-	gap: 0.4rem;
-	overflow-x: auto;
-	scrollbar-width: none;
-	padding-bottom: 0;
-}
-
-#scoreboard-section .scoreboard-grid::-webkit-scrollbar {
-	display: none;
-}
-
-#scoreboard-section .score-card {
-	flex: 1 1 0;
-	min-width: 84px;
-	flex-direction: row;
-	justify-content: space-between;
-	align-items: center;
-	gap: 0.4rem;
-	padding: 0.35rem 0.55rem;
-	border-radius: 8px;
-	border-width: 1.5px;
-	border-top-width: 3px;
-}
-
-#scoreboard-section .player-order {
-	display: none;
-}
-
-#scoreboard-section .player-name {
-	font-size: 0.82rem;
-}
-
-#scoreboard-section .player-total {
-	font-size: 1.05rem;
-	line-height: 1;
 }
 
 .section-header {
@@ -175,7 +191,7 @@ body {
 	font-weight: 600;
 }
 
-/* Scoreboard (base) */
+/* Grand récapitulatif des scores (non sticky) */
 .scoreboard-grid {
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
@@ -220,18 +236,6 @@ body {
 	font-size: 1.6rem;
 	font-weight: 800;
 	font-variant-numeric: tabular-nums;
-}
-
-@media (max-width: 600px) {
-	#scoreboard-section .score-card {
-		flex: 0 0 auto;
-		min-width: 92px;
-		padding: 0.3rem 0.5rem;
-	}
-
-	#scoreboard-section .player-total {
-		font-size: 1rem;
-	}
 }
 
 /* Zone de saisie */
@@ -628,4 +632,62 @@ body {
 	border-radius: 10px;
 	width: fit-content;
 	margin: 0 auto;
+}
+
+@media (max-width: 600px) {
+	.sticky-score-pill {
+		flex: 0 0 auto;
+		min-width: 92px;
+	}
+}
+
+@media (max-width: 480px) {
+	.brand h1 {
+		font-size: 0.98rem;
+	}
+
+	.topbar .badge-round {
+		font-size: 0.7rem;
+		padding: 0.12rem 0.42rem;
+	}
+}
+
+.active-player-indicator {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	font-size: 0.78rem;
+	font-weight: 600;
+	color: var(--text);
+	background: var(--surface-alt);
+	border: 1px solid var(--border);
+	border-radius: 999px;
+	padding: 0.14rem 0.52rem 0.14rem 0.38rem;
+	max-width: 132px;
+	white-space: nowrap;
+}
+
+.player-swatch {
+	width: 9px;
+	height: 9px;
+	border-radius: 50%;
+	flex-shrink: 0;
+	background: var(--active-player-color, var(--primary));
+	box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.2);
+}
+
+.active-player-chip-name {
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+@media (max-width: 560px) {
+	.active-player-indicator {
+		max-width: 28px;
+		padding: 0.2rem;
+	}
+
+	.active-player-chip-name {
+		display: none;
+	}
 }

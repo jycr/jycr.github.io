@@ -14,7 +14,10 @@ let state = loadState();
 let currentInput = '';
 
 const els = {
+	scoreboardSection: document.getElementById('scoreboard-section'),
 	scoreboardList: document.getElementById('scoreboard-list'),
+	stickyScoreboard: document.getElementById('sticky-scoreboard'),
+	stickyScoreboardList: document.getElementById('sticky-scoreboard-list'),
 	roundIndicator: document.getElementById('round-indicator'),
 	activePlayerName: document.getElementById('active-player-name'),
 	scoreInput: document.getElementById('score-input'),
@@ -29,10 +32,13 @@ const els = {
 	hostInfo: document.getElementById('host-info'),
 	roomCodeDisplay: document.getElementById('room-code-display'),
 	qrcodeContainer: document.getElementById('qrcode-container'),
+	activePlayerSwatch: document.getElementById('active-player-swatch'),
+	activePlayerChipName: document.getElementById('active-player-chip-name'),
 };
 
 const tpls = {
 	scoreCard: document.getElementById('tpl-score-card'),
+	stickyScorePill: document.getElementById('tpl-sticky-score-pill'),
 	setupPlayerItem: document.getElementById('tpl-setup-player-item'),
 	historyTh: document.getElementById('tpl-history-th'),
 	historyRow: document.getElementById('tpl-history-row'),
@@ -150,17 +156,21 @@ function finishAndArchiveGame({ openPodium = false } = {}) {
 	}
 }
 
-function handleJoinFromUrl() {
-	const params = new URLSearchParams(window.location.search);
-	const code = params.get('join');
-	if (!code) return;
+function initStickyScoreboardObserver() {
+	if (!('IntersectionObserver' in window) || !els.scoreboardSection || !els.stickyScoreboard) {
+		return;
+	}
 
-	const normalized = code.trim().toUpperCase();
-	const input = document.getElementById('join-code-input');
-	if (input) input.value = normalized;
+	const observer = new IntersectionObserver(
+		(entries) => {
+			const entry = entries[0];
+			const shouldShowSticky = !entry.isIntersecting && entry.boundingClientRect.top < 0;
+			els.stickyScoreboard.classList.toggle('hidden', !shouldShowSticky);
+		},
+		{ threshold: 0 }
+	);
 
-	document.getElementById('modal-sync').showModal();
-	peerSync.joinGame(normalized, () => state);
+	observer.observe(els.scoreboardSection);
 }
 
 function bindEvents() {
@@ -241,11 +251,7 @@ function bindEvents() {
 				els.qrcodeContainer.replaceChildren();
 				const joinUrl = new URL('./', window.location.href);
 				joinUrl.searchParams.set('join', id);
-				new window.QRCode(els.qrcodeContainer, {
-					text: joinUrl.toString(),
-					width: 150,
-					height: 150,
-				});
+				new window.QRCode(els.qrcodeContainer, { text: joinUrl.toString(), width: 150, height: 150 });
 			},
 		});
 	});
@@ -255,7 +261,6 @@ function bindEvents() {
 		const code = document.getElementById('join-code-input').value;
 		peerSync.joinGame(code, () => state);
 	});
-	handleJoinFromUrl();
 }
 
 function registerServiceWorker() {
@@ -268,4 +273,5 @@ function registerServiceWorker() {
 
 bindEvents();
 renderer.renderAll(state);
+initStickyScoreboardObserver();
 registerServiceWorker();

@@ -9,10 +9,17 @@ export function createRenderer(els, tpls, callbacks) {
 	function renderScoreboard(state) {
 		const activePlayers = getActivePlayers(state);
 		els.scoreboardList.replaceChildren();
+		els.stickyScoreboardList.replaceChildren();
 
 		if (activePlayers.length === 0) {
 			els.activePlayerName.textContent = 'Aucun joueur';
 			els.roundIndicator.textContent = 'Tour —';
+			if (els.activePlayerSwatch) {
+				els.activePlayerSwatch.style.setProperty('--active-player-color', 'transparent');
+			}
+			if (els.activePlayerChipName) {
+				els.activePlayerChipName.textContent = '—';
+			}
 			return;
 		}
 
@@ -20,23 +27,52 @@ export function createRenderer(els, tpls, callbacks) {
 			state.activePlayerIndex = 0;
 		}
 
-		const fragment = document.createDocumentFragment();
+		const mainFrag = document.createDocumentFragment();
+		const stickyFrag = document.createDocumentFragment();
+
 		activePlayers.forEach((player, idx) => {
+			const color = getPlayerColor(player, idx);
+			const total = getPlayerTotal(state, player.id);
+			const isActive = idx === state.activePlayerIndex;
+
+			// Grande carte (flux normal)
 			const clone = tpls.scoreCard.content.cloneNode(true);
 			const card = clone.querySelector('.score-card');
-
-			card.style.setProperty('--player-color', getPlayerColor(player, idx));
-			if (idx === state.activePlayerIndex) card.classList.add('active');
+			card.style.setProperty('--player-color', color);
+			if (isActive) card.classList.add('active');
 			card.querySelector('.player-order').textContent = `#${idx + 1}`;
 			card.querySelector('.player-name').textContent = player.name;
-			card.querySelector('.player-total').textContent = getPlayerTotal(state, player.id);
-
+			card.querySelector('.player-total').textContent = total;
 			card.addEventListener('click', () => callbacks.onSelectActivePlayer(idx));
-			fragment.appendChild(clone);
+			mainFrag.appendChild(clone);
+
+			// Pastille compacte (barre sticky au défilement)
+			const pillClone = tpls.stickyScorePill.content.cloneNode(true);
+			const pill = pillClone.querySelector('.sticky-score-pill');
+			pill.style.setProperty('--player-color', color);
+			if (isActive) pill.classList.add('active');
+			pill.querySelector('.sticky-name').textContent = player.name;
+			pill.querySelector('.sticky-total').textContent = total;
+			pill.addEventListener('click', () => callbacks.onSelectActivePlayer(idx));
+			stickyFrag.appendChild(pillClone);
 		});
 
-		els.scoreboardList.appendChild(fragment);
+		els.scoreboardList.appendChild(mainFrag);
+		els.stickyScoreboardList.appendChild(stickyFrag);
+
 		els.activePlayerName.textContent = activePlayers[state.activePlayerIndex].name;
+		const activePlayer = activePlayers[state.activePlayerIndex];
+		const activeColor = getPlayerColor(activePlayer, state.activePlayerIndex);
+
+		els.activePlayerName.textContent = activePlayer.name;
+		els.roundIndicator.textContent = `Tour ${state.rounds.length + 1}`;
+
+		if (els.activePlayerSwatch) {
+			els.activePlayerSwatch.style.setProperty('--active-player-color', activeColor);
+		}
+		if (els.activePlayerChipName) {
+			els.activePlayerChipName.textContent = activePlayer.name;
+		}
 		els.roundIndicator.textContent = `Tour ${state.rounds.length + 1}`;
 	}
 

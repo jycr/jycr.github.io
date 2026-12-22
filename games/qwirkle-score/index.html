@@ -22,6 +22,11 @@
 		<div class="brand">
 			<span class="dot"></span>
 			<h1>Qwirkle Score</h1>
+			<span id="round-indicator" class="badge badge-round">Tour 1</span>
+			<span id="active-player-indicator" class="active-player-indicator" title="Joueur actif">
+				<span id="active-player-swatch" class="player-swatch"></span>
+				<span id="active-player-chip-name" class="active-player-chip-name">—</span>
+			</span>
 		</div>
 		<div class="topbar-actions">
 			<button id="btn-sync" class="btn btn-secondary btn-sm" type="button">
@@ -33,12 +38,16 @@
 		</div>
 	</header>
 
+	<!-- Mini-récap sticky affiché uniquement lorsque le grand scoreboard sort de l'écran -->
+	<div id="sticky-scoreboard" class="sticky-scoreboard hidden" aria-live="polite">
+		<div id="sticky-scoreboard-list" class="sticky-scoreboard-grid"></div>
+	</div>
+
 	<main class="container">
-		<!-- Bandeau de scores / Joueurs actifs (sticky sous la topbar) -->
+		<!-- Grand récapitulatif des scores (flux normal, non sticky) -->
 		<section id="scoreboard-section" class="card">
 			<div class="section-header">
 				<h2>Scores</h2>
-				<span id="round-indicator" class="badge">Tour 1</span>
 			</div>
 			<div id="scoreboard-list" class="scoreboard-grid"></div>
 		</section>
@@ -191,6 +200,13 @@
 			<span class="player-order"></span>
 			<span class="player-name"></span>
 			<span class="player-total">0</span>
+		</button>
+	</template>
+
+	<template id="tpl-sticky-score-pill">
+		<button class="sticky-score-pill" type="button">
+			<span class="sticky-name"></span>
+			<strong class="sticky-total">0</strong>
 		</button>
 	</template>
 
