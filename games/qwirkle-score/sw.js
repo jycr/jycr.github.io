@@ -1,4 +1,4 @@
-const CACHE_NAME = 'qwirkle-score-v3';
+const CACHE_NAME = 'qwirkle-score-2ddc88778a0ed914906ad2b49d3066d937635760';
 const ASSETS = [
     './',
     './index.html',
@@ -10,6 +10,7 @@ const ASSETS = [
     './manifest.json',
 ];
 
+// Installation : mise en cache des fichiers locaux essentiels
 self.addEventListener('install', (event) => {
     event.waitUntil(
         caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
@@ -17,6 +18,7 @@ self.addEventListener('install', (event) => {
     self.skipWaiting();
 });
 
+// Activation : nettoyage des anciens caches
 self.addEventListener('activate', (event) => {
     event.waitUntil(
         caches.keys().then((keys) =>
@@ -30,14 +32,29 @@ self.addEventListener('activate', (event) => {
     self.clients.claim();
 });
 
+// Interception des requêtes : Cache-First (fichiers locaux + CDN cdnjs)
 self.addEventListener('fetch', (event) => {
     const { request } = event;
     if (request.method !== 'GET') return;
 
-    const url = new URL(request.url);
-    if (url.origin !== self.location.origin) return;
-
     event.respondWith(
-        caches.match(request).then((cached) => cached || fetch(request))
+        caches.match(request).then((cached) => {
+            if (cached) return cached;
+
+            return fetch(request).then((response) => {
+                const url = new URL(request.url);
+                const isLocal = url.origin === self.location.origin;
+                const isAllowedCdn =
+                    url.hostname === 'cdnjs.cloudflare.com' &&
+                    (response.ok || response.type === 'opaque');
+
+                if (isLocal || isAllowedCdn) {
+                    const copy = response.clone();
+                    caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+                }
+
+                return response;
+            });
+        })
     );
 });
