@@ -101,12 +101,56 @@ body {
 	padding: 1rem;
 }
 
-/* Scoreboard sticky */
+/* Scoreboard sticky compact */
 #scoreboard-section {
 	position: sticky;
 	top: var(--topbar-height);
 	z-index: 15;
+	padding: 0.4rem 0.65rem;
 	box-shadow: 0 8px 20px rgba(2, 6, 23, 0.45);
+}
+
+#scoreboard-section .section-header {
+	display: none;
+}
+
+#scoreboard-section .scoreboard-grid {
+	display: flex;
+	flex-direction: row;
+	gap: 0.4rem;
+	overflow-x: auto;
+	scrollbar-width: none;
+	padding-bottom: 0;
+}
+
+#scoreboard-section .scoreboard-grid::-webkit-scrollbar {
+	display: none;
+}
+
+#scoreboard-section .score-card {
+	flex: 1 1 0;
+	min-width: 84px;
+	flex-direction: row;
+	justify-content: space-between;
+	align-items: center;
+	gap: 0.4rem;
+	padding: 0.35rem 0.55rem;
+	border-radius: 8px;
+	border-width: 1.5px;
+	border-top-width: 3px;
+}
+
+#scoreboard-section .player-order {
+	display: none;
+}
+
+#scoreboard-section .player-name {
+	font-size: 0.82rem;
+}
+
+#scoreboard-section .player-total {
+	font-size: 1.05rem;
+	line-height: 1;
 }
 
 .section-header {
@@ -131,7 +175,7 @@ body {
 	font-weight: 600;
 }
 
-/* Scoreboard */
+/* Scoreboard (base) */
 .scoreboard-grid {
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
@@ -179,16 +223,14 @@ body {
 }
 
 @media (max-width: 600px) {
-	#scoreboard-section .scoreboard-grid {
-		grid-auto-flow: column;
-		grid-auto-columns: minmax(96px, 1fr);
-		grid-template-columns: none;
-		overflow-x: auto;
-		padding-bottom: 0.25rem;
+	#scoreboard-section .score-card {
+		flex: 0 0 auto;
+		min-width: 92px;
+		padding: 0.3rem 0.5rem;
 	}
 
 	#scoreboard-section .player-total {
-		font-size: 1.25rem;
+		font-size: 1rem;
 	}
 }
 
@@ -214,6 +256,7 @@ body {
 
 #score-input {
 	flex: 1;
+	min-width: 0;
 	background: var(--bg);
 	border: 1px solid var(--border);
 	border-radius: 10px;
