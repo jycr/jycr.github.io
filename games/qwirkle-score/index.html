@@ -5,6 +5,8 @@
 	<meta charset="UTF-8" />
 	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 	<meta name="theme-color" content="#0f172a" />
+	<meta http-equiv="Content-Security-Policy"
+		content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://*.peerjs.com wss://*.peerjs.com https://cdnjs.cloudflare.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self';" />
 	<title>Qwirkle Score — PWA</title>
 	<link rel="manifest" href="./manifest.json" />
 	<link rel="stylesheet" href="./styles.css" />
@@ -166,7 +168,7 @@
 			<form id="form-join-game" class="sync-block">
 				<label for="join-code-input" class="hint">Rejoindre une partie existante :</label>
 				<div class="add-player-row">
-					<input id="join-code-input" type="text" placeholder="Ex: QWK-1234" required />
+					<input id="join-code-input" type="text" placeholder="Ex: SALON:JETON" required />
 					<button class="btn btn-secondary" type="submit">Rejoindre</button>
 				</div>
 			</form>

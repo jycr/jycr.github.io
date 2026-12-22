@@ -180,42 +180,19 @@ function initStickyScoreboardObserver() {
 }
 
 function handleJoinFromUrl() {
-	const params = new URLSearchParams(window.location.search);
-	const rawCode = params.get('join');
-	if (!rawCode) return;
-
-	const code = rawCode.trim().toUpperCase();
-	if (!code) return;
+	const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+	const queryParams = new URLSearchParams(window.location.search);
+	const rawInvite = hashParams.get('join') || queryParams.get('join');
+	if (!rawInvite) return;
 
 	const joinInput = document.getElementById('join-code-input');
-	if (joinInput) joinInput.value = code;
+	if (joinInput) joinInput.value = rawInvite;
 
-	// Nettoie ?join= de l'URL pour éviter une reconnexion involontaire au rafraîchissement
 	const cleanUrl = new URL('./', window.location.href);
-	window.history.replaceState(null, '', cleanUrl.pathname + cleanUrl.hash);
+	window.history.replaceState(null, '', cleanUrl.pathname);
 
 	document.getElementById('modal-sync').showModal();
-	els.syncMessage.textContent = `Connexion à ${code}...`;
-
-	const tryJoin = () => {
-		if (typeof window.Peer !== 'undefined') {
-			peerSync.joinGame(code, () => state);
-			return true;
-		}
-		return false;
-	};
-
-	if (!tryJoin()) {
-		window.addEventListener(
-			'load',
-			() => {
-				if (!tryJoin()) {
-					els.syncMessage.textContent = 'PeerJS indisponible hors ligne.';
-				}
-			},
-			{ once: true }
-		);
-	}
+	peerSync.joinGame(rawInvite, () => state);
 }
 
 function bindEvents() {
@@ -290,12 +267,13 @@ function bindEvents() {
 	document.getElementById('btn-host-game').addEventListener('click', () => {
 		peerSync.startHost({
 			getState: () => state,
-			onRoomReady(id) {
-				els.roomCodeDisplay.textContent = id;
+			onRoomReady({ roomId, token }) {
+				const invite = `${roomId}:${token}`;
+				els.roomCodeDisplay.textContent = invite;
 				els.hostInfo.classList.remove('hidden');
 				els.qrcodeContainer.replaceChildren();
 				const joinUrl = new URL('./', window.location.href);
-				joinUrl.searchParams.set('join', id);
+				joinUrl.hash = `join=${encodeURIComponent(invite)}`;
 				new window.QRCode(els.qrcodeContainer, { text: joinUrl.toString(), width: 150, height: 150 });
 			},
 		});
