@@ -2,6 +2,14 @@
 	'use strict';
 
 	const STORAGE_KEY = 'qwirkle_pwa_state_v2';
+	const DEFAULT_COLORS = [
+		'#ef4444', // Rouge
+		'#3b82f6', // Bleu
+		'#10b981', // Vert
+		'#f59e0b', // Jaune/Orange
+		'#a855f7', // Violet
+		'#06b6d4', // Cyan
+	];
 
 	// État global unique (source de vérité)
 	let state = loadState();
@@ -45,9 +53,9 @@
 	function defaultState() {
 		return {
 			players: [
-				{ id: 'p1', name: 'Joueur 1', active: true },
-				{ id: 'p2', name: 'Joueur 2', active: true },
-				{ id: 'p3', name: 'Joueur 3', active: true },
+				{ id: 'p1', name: 'Joueur 1', color: DEFAULT_COLORS[0], active: true },
+				{ id: 'p2', name: 'Joueur 2', color: DEFAULT_COLORS[1], active: true },
+				{ id: 'p3', name: 'Joueur 3', color: DEFAULT_COLORS[2], active: true },
 			],
 			rounds: [], // Tableau d'objets: { [playerId]: number }
 			activePlayerIndex: 0,
@@ -57,7 +65,15 @@
 	function loadState() {
 		try {
 			const raw = localStorage.getItem(STORAGE_KEY);
-			return raw ? JSON.parse(raw) : defaultState();
+			if (!raw) return defaultState();
+			const parsed = JSON.parse(raw);
+			parsed.players = Array.isArray(parsed.players) ? parsed.players : defaultState().players;
+			parsed.players.forEach((p, idx) => {
+				if (!p.color) p.color = DEFAULT_COLORS[idx % DEFAULT_COLORS.length];
+			});
+			parsed.rounds = Array.isArray(parsed.rounds) ? parsed.rounds : [];
+			parsed.activePlayerIndex = Number.isInteger(parsed.activePlayerIndex) ? parsed.activePlayerIndex : 0;
+			return parsed;
 		} catch {
 			return defaultState();
 		}
@@ -106,6 +122,7 @@
 			const clone = tpls.scoreCard.content.cloneNode(true);
 			const card = clone.querySelector('.score-card');
 
+			card.style.setProperty('--player-color', player.color || DEFAULT_COLORS[idx % DEFAULT_COLORS.length]);
 			if (idx === state.activePlayerIndex) card.classList.add('active');
 			card.querySelector('.player-order').textContent = `#${idx + 1}`;
 			card.querySelector('.player-name').textContent = player.name;
@@ -135,9 +152,12 @@
 		roundTh.querySelector('.js-th-text').textContent = '#';
 		headFrag.appendChild(roundTh);
 
-		activePlayers.forEach((player) => {
+		activePlayers.forEach((player, idx) => {
 			const th = tpls.historyTh.content.cloneNode(true);
-			th.querySelector('.js-th-text').textContent = player.name;
+			const thEl = th.querySelector('.js-th-text');
+			thEl.textContent = player.name;
+			thEl.classList.add('player-th');
+			thEl.style.setProperty('--player-color', player.color || DEFAULT_COLORS[idx % DEFAULT_COLORS.length]);
 			headFrag.appendChild(th);
 		});
 		els.historyHeadRow.appendChild(headFrag);
@@ -177,6 +197,7 @@
 
 		state.players.forEach((player, idx) => {
 			const clone = tpls.setupPlayerItem.content.cloneNode(true);
+
 			const checkbox = clone.querySelector('.js-toggle-player');
 			checkbox.checked = player.active;
 			checkbox.addEventListener('change', () => {
@@ -184,7 +205,24 @@
 				saveAndBroadcast();
 			});
 
-			clone.querySelector('.js-player-name').textContent = player.name;
+			const colorInput = clone.querySelector('.js-player-color');
+			colorInput.value = player.color || DEFAULT_COLORS[idx % DEFAULT_COLORS.length];
+			colorInput.addEventListener('change', (e) => {
+				player.color = e.target.value;
+				saveAndBroadcast();
+			});
+
+			const nameInput = clone.querySelector('.js-player-name-input');
+			nameInput.value = player.name;
+			nameInput.addEventListener('change', (e) => {
+				const updated = e.target.value.trim();
+				if (updated) {
+					player.name = updated;
+					saveAndBroadcast();
+				} else {
+					e.target.value = player.name;
+				}
+			});
 
 			clone.querySelector('.js-move-up').addEventListener('click', () => movePlayer(idx, -1));
 			clone.querySelector('.js-move-down').addEventListener('click', () => movePlayer(idx, 1));
@@ -201,7 +239,11 @@
 
 	function renderPodium() {
 		const ranked = getActivePlayers()
-			.map((p) => ({ name: p.name, total: getPlayerTotal(p.id) }))
+			.map((p, idx) => ({
+				name: p.name,
+				color: p.color || DEFAULT_COLORS[idx % DEFAULT_COLORS.length],
+				total: getPlayerTotal(p.id),
+			}))
 			.sort((a, b) => b.total - a.total);
 
 		els.podiumList.replaceChildren();
@@ -209,6 +251,8 @@
 
 		ranked.forEach((entry, idx) => {
 			const clone = tpls.podiumItem.content.cloneNode(true);
+			const item = clone.querySelector('.podium-item');
+			item.style.setProperty('--player-color', entry.color);
 			clone.querySelector('.js-rank').textContent = `#${idx + 1}`;
 			clone.querySelector('.js-name').textContent = entry.name;
 			clone.querySelector('.js-score').textContent = `${entry.total} pts`;
@@ -238,7 +282,6 @@
 		const points = parseInt(currentInput || '0', 10);
 		const player = activePlayers[state.activePlayerIndex];
 
-		// Crée un nouveau tour si nécessaire
 		let currentRound = state.rounds[state.rounds.length - 1];
 		if (!currentRound || currentRound[player.id] !== undefined) {
 			currentRound = {};
@@ -282,7 +325,6 @@
 			state = data.state;
 			localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
 			render();
-			// Si on est l'hôte, on relaie aux autres pairs
 			if (isHost) broadcastState();
 		}
 	}
@@ -335,7 +377,6 @@
 	// ---------- Écouteurs d'événements ----------
 
 	function bindEvents() {
-		// Modales
 		document.getElementById('btn-setup').addEventListener('click', () => {
 			document.getElementById('modal-setup').showModal();
 		});
@@ -353,7 +394,6 @@
 			});
 		});
 
-		// Pavé numérique
 		document.querySelectorAll('.key[data-key]').forEach((btn) => {
 			btn.addEventListener('click', () => {
 				currentInput += btn.dataset.key;
@@ -376,13 +416,13 @@
 
 		document.getElementById('btn-submit-score').addEventListener('click', submitCurrentScore);
 
-		// Gestion joueurs
 		document.getElementById('form-add-player').addEventListener('submit', (e) => {
 			e.preventDefault();
 			const input = document.getElementById('new-player-name');
 			const name = input.value.trim();
 			if (!name) return;
-			state.players.push({ id: `p_${Date.now()}`, name, active: true });
+			const color = DEFAULT_COLORS[state.players.length % DEFAULT_COLORS.length];
+			state.players.push({ id: `p_${Date.now()}`, name, color, active: true });
 			input.value = '';
 			saveAndBroadcast();
 		});
@@ -397,7 +437,6 @@
 			document.getElementById('modal-podium').close();
 		});
 
-		// Sync
 		document.getElementById('btn-host-game').addEventListener('click', hostGame);
 		document.getElementById('form-join-game').addEventListener('submit', (e) => {
 			e.preventDefault();

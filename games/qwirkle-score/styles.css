@@ -130,6 +130,7 @@ body {
 .score-card {
 	background: var(--surface-alt);
 	border: 2px solid transparent;
+	border-top: 4px solid var(--player-color, var(--primary));
 	border-radius: 12px;
 	padding: 0.75rem;
 	color: var(--text);
@@ -142,8 +143,8 @@ body {
 }
 
 .score-card.active {
-	border-color: var(--primary);
-	background: rgba(59, 130, 246, 0.18);
+	border-color: var(--player-color, var(--primary));
+	background: color-mix(in srgb, var(--player-color, var(--primary)) 22%, var(--surface-alt));
 }
 
 .player-order {
@@ -253,6 +254,10 @@ body {
 	border-bottom: 1px solid var(--border);
 }
 
+.history-table th.player-th {
+	border-bottom: 3px solid var(--player-color, var(--border));
+}
+
 .round-col {
 	color: var(--text-muted);
 	font-weight: 600;
@@ -347,6 +352,11 @@ body {
 	align-items: center;
 }
 
+.modal-sub-header {
+	font-size: 0.85rem;
+	color: var(--text-muted);
+}
+
 .btn-close {
 	background: transparent;
 	border: none;
@@ -385,22 +395,65 @@ body {
 	display: flex;
 	justify-content: space-between;
 	align-items: center;
+	gap: 0.5rem;
 	background: var(--surface-alt);
 	padding: 0.6rem 0.75rem;
 	border-radius: 10px;
 }
 
-.player-check-label {
+.podium-item {
+	border-left: 5px solid var(--player-color, var(--primary));
+}
+
+.player-edit-group {
 	display: flex;
 	align-items: center;
-	gap: 0.6rem;
-	font-weight: 600;
+	gap: 0.5rem;
+	flex: 1;
+	min-width: 0;
+}
+
+.color-picker {
+	width: 28px;
+	height: 28px;
+	padding: 0;
+	border: none;
+	border-radius: 6px;
+	background: transparent;
 	cursor: pointer;
+	flex-shrink: 0;
+}
+
+.color-picker::-webkit-color-swatch-wrapper {
+	padding: 0;
+}
+
+.color-picker::-webkit-color-swatch {
+	border: 1px solid var(--border);
+	border-radius: 6px;
+}
+
+.player-name-input {
+	flex: 1;
+	min-width: 0;
+	background: var(--bg);
+	border: 1px solid transparent;
+	border-radius: 6px;
+	color: var(--text);
+	font-size: 0.9rem;
+	font-weight: 600;
+	padding: 0.3rem 0.5rem;
+}
+
+.player-name-input:focus {
+	outline: none;
+	border-color: var(--primary);
 }
 
 .player-item-actions {
 	display: flex;
 	gap: 0.35rem;
+	flex-shrink: 0;
 }
 
 .modal-footer {

@@ -12,10 +12,12 @@
 	<!-- PeerJS & QRCode (avec SRI) -->
 	<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js"
 		integrity="sha512-XEKeWX+mI3Ov+tg2evDlVQFzVOIp4T8J3cNcCEPaEUGpxJV3eZaN8rHuvnFPvQpGJBHPmrozJDMpm2xcDvtmyQ=="
-		crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+		crossorigin="anonymous" referrerpolicy="no-referrer"
+	></script>
 	<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"
 		integrity="sha512-CNgIRecGo7nphbeZ04Sc13ka07paqdeTu0WR1IM4kNcpmBAUSHSQX0FslNhTDadL4O5SAGapGt4FodqL8My0mA=="
-		crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+		crossorigin="anonymous" referrerpolicy="no-referrer"
+	></script>
 	<script src="app.js" defer></script>
 </head>
 
@@ -108,7 +110,7 @@
 			</form>
 
 			<div class="modal-sub-header">
-				<span>Sélectionner et ordonner pour la partie</span>
+				<span>Sélectionner, éditer et ordonner pour la partie</span>
 			</div>
 			<ul id="setup-players-list" class="players-list"></ul>
 
@@ -181,13 +183,15 @@
 		</button>
 	</template>
 
-	<!-- Ligne de joueur dans la modale de configuration -->
+	<!-- Ligne de joueur dans la modale de configuration (nom + couleur éditables) -->
 	<template id="tpl-setup-player-item">
 		<li class="player-item">
-			<label class="player-check-label">
-				<input type="checkbox" class="js-toggle-player" />
-				<span class="js-player-name"></span>
-			</label>
+			<div class="player-edit-group">
+				<input type="checkbox" class="js-toggle-player" title="Inclure dans la partie" />
+				<input type="color" class="color-picker js-player-color" title="Couleur du joueur" />
+				<input type="text" class="player-name-input js-player-name-input" maxlength="20"
+					aria-label="Nom du joueur" />
+			</div>
 			<div class="player-item-actions">
 				<button class="btn btn-icon js-move-up" type="button" title="Monter">↑</button>
 				<button class="btn btn-icon js-move-down" type="button" title="Descendre">↓</button>
