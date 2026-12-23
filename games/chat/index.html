@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <meta http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https: wss:; base-uri 'self'; form-action 'self';">
+  <title>Chat de salon</title>
+  <link rel="stylesheet" href="./style.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js"
+    integrity="sha512-XEKeWX+mI3Ov+tg2evDlVQFzVOIp4T8J3cNcCEPaEUGpxJV3eZaN8rHuvnFPvQpGJBHPmrozJDMpm2xcDvtmyQ=="
+    crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"
+    integrity="sha512-CNgIRecGo7nphbeZ04Sc13ka07paqdeTu0WR1IM4kNcpmBAUSHSQX0FslNhTDadL4O5SAGapGt4FodqL8My0mA=="
+    crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
+  <script src="./chat.js" defer></script>
+</head>
+<body>
+  <main class="page">
+    <header class="page-header">
+      <a class="back-link" href="../../">← Accueil</a>
+      <h1>Chat de salon</h1>
+      <p>Discutez à plusieurs, simplement avec un QR code.</p>
+    </header>
+
+    <section class="panel setup-panel" aria-label="Connexion au salon">
+      <label for="name-input">Votre nom</label>
+      <input id="name-input" type="text" maxlength="24" autocomplete="nickname" value="Invité">
+      <div class="setup-actions">
+        <button id="host-button" class="button primary" type="button">Créer un salon</button>
+        <form id="join-form" class="join-form">
+          <label class="sr-only" for="room-input">Identifiant du salon</label>
+          <input id="room-input" type="text" placeholder="Identifiant du salon" autocomplete="off" required>
+          <button class="button secondary" type="submit">Rejoindre</button>
+        </form>
+      </div>
+      <p id="status" class="status" role="status" aria-live="polite">Prêt à se connecter.</p>
+    </section>
+
+    <section id="invite-panel" class="panel invite-panel hidden" aria-label="Invitation au salon">
+      <div>
+        <h2>Inviter des participants</h2>
+        <p>Scannez ce QR code avec un téléphone pour rejoindre le salon.</p>
+        <div class="invite-link-row">
+          <input id="invite-link" type="url" readonly aria-label="Lien d’invitation">
+          <button id="copy-link-button" class="button secondary" type="button">Copier le lien</button>
+        </div>
+      </div>
+      <div id="qrcode" class="qrcode" aria-label="QR code d’invitation"></div>
+    </section>
+
+    <section class="chat-layout" aria-label="Salon de discussion">
+      <aside class="panel members-panel">
+        <h2>Participants <span id="member-count">0</span></h2>
+        <ul id="members-list" class="members-list"></ul>
+      </aside>
+      <section class="panel chat-panel" aria-label="Messages">
+        <ol id="messages" class="messages" aria-live="polite" aria-relevant="additions"></ol>
+        <form id="message-form" class="message-form">
+          <label class="sr-only" for="message-input">Votre message</label>
+          <input id="message-input" type="text" maxlength="1000" placeholder="Écrire un message…" autocomplete="off" disabled required>
+          <button id="send-button" class="button primary" type="submit" disabled>Envoyer</button>
+        </form>
+      </section>
+    </section>
+
+    <footer class="page-footer">
+      Les messages sont relayés par la personne qui a créé le salon. Le salon reste actif tant que sa page est ouverte.
+      <button id="disconnect-button" class="button danger" type="button" disabled>Quitter le salon</button>
+    </footer>
+  </main>
+</body>
+</html>

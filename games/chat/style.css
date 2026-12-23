@@ -1,0 +1,77 @@
+:root {
+  color-scheme: dark;
+  font: 16px/1.5 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #e5e7eb;
+  background: #111827;
+  --surface: #1f2937;
+  --border: #374151;
+  --muted: #9ca3af;
+  --blue: #2563eb;
+}
+
+* { box-sizing: border-box; }
+
+body { min-width: 320px; min-height: 100vh; margin: 0; }
+button, input { font: inherit; }
+button { cursor: pointer; }
+button:disabled, input:disabled { cursor: not-allowed; opacity: .55; }
+
+.page { width: min(100% - 2rem, 960px); margin: 0 auto; padding: 1.5rem 0; }
+.page-header { margin-bottom: 1.25rem; }
+.back-link { color: #93c5fd; text-decoration: none; }
+.page-header h1 { margin: .5rem 0 0; font-size: clamp(1.7rem, 6vw, 2.4rem); }
+.page-header p, .invite-panel p { margin: .25rem 0 0; color: var(--muted); }
+.panel { border: 1px solid var(--border); border-radius: 14px; background: var(--surface); padding: 1rem; }
+.setup-panel { display: grid; gap: .55rem; }
+.setup-panel > label { font-weight: 650; }
+.setup-panel input, .invite-link-row input, .message-form input {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.8rem;
+  border: 1px solid #4b5563;
+  border-radius: 8px;
+  padding: .55rem .7rem;
+  color: inherit;
+  background: #111827;
+}
+.setup-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .35rem; }
+.join-form { display: flex; flex: 1 1 19rem; gap: .5rem; }
+.join-form input { flex: 1; }
+.button { min-height: 2.75rem; border: 0; border-radius: 8px; padding: .55rem .9rem; color: white; font-weight: 650; }
+.button.primary { background: var(--blue); }
+.button.secondary { background: #374151; }
+.button.danger { background: #991b1b; }
+.status { min-height: 1.5em; margin: .25rem 0 0; color: #93c5fd; }
+.invite-panel { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-top: 1rem; }
+.invite-panel h2, .members-panel h2 { margin: 0; font-size: 1rem; }
+.invite-link-row { display: flex; gap: .5rem; margin-top: .75rem; }
+.qrcode { flex: 0 0 152px; width: 152px; min-height: 152px; display: grid; place-items: center; padding: 8px; border-radius: 8px; background: white; }
+.qrcode img, .qrcode canvas { display: block; max-width: 100%; height: auto; }
+.chat-layout { display: grid; grid-template-columns: minmax(160px, 220px) minmax(0, 1fr); gap: 1rem; margin-top: 1rem; }
+.members-panel { min-height: 360px; }
+.members-panel h2 span { color: var(--muted); font-weight: 500; }
+.members-list { display: grid; gap: .6rem; margin: 1rem 0 0; padding: 0; list-style: none; }
+.members-list li { overflow-wrap: anywhere; }
+.members-list li::before { content: "●"; margin-right: .55rem; color: #34d399; font-size: .75em; }
+.chat-panel { display: flex; min-height: 360px; flex-direction: column; padding: .75rem; }
+.messages { display: flex; flex: 1; flex-direction: column; gap: .65rem; overflow: auto; min-height: 260px; max-height: 55vh; margin: 0; padding: .25rem; list-style: none; }
+.message { overflow-wrap: anywhere; }
+.message-meta { display: flex; gap: .5rem; align-items: baseline; color: var(--muted); font-size: .78rem; }
+.message-name { color: #bfdbfe; font-weight: 700; }
+.message-text { margin: .1rem 0 0; white-space: pre-wrap; }
+.message-form { display: flex; gap: .5rem; margin-top: .75rem; }
+.page-footer { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-top: 1rem; color: var(--muted); font-size: .85rem; }
+.hidden { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
+
+@media (max-width: 620px) {
+  .page { width: min(100% - 1rem, 960px); padding-top: .75rem; }
+  .invite-panel { align-items: flex-start; flex-direction: column; }
+  .invite-link-row { align-items: stretch; flex-direction: column; }
+  .qrcode { align-self: center; }
+  .chat-layout { grid-template-columns: 1fr; }
+  .members-panel { min-height: 0; }
+  .members-list { grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); margin-top: .6rem; }
+  .chat-panel { min-height: 55vh; }
+  .page-footer { align-items: flex-start; flex-direction: column; }
+}
