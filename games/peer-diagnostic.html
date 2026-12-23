@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <meta http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https: wss:; base-uri 'self'; form-action 'self';">
+  <title>Diagnostic PeerJS / ICE</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font: 16px/1.5 system-ui, sans-serif;
+      background: #111827;
+      color: #e5e7eb;
+    }
+
+    body {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 1.25rem;
+    }
+
+    h1 { font-size: 1.5rem; }
+    h2 { font-size: 1.1rem; margin-bottom: .5rem; }
+    p { color: #cbd5e1; }
+    section { margin: 1rem 0; padding: 1rem; border: 1px solid #374151; border-radius: .75rem; }
+    .row { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+    input, button {
+      min-height: 2.7rem;
+      padding: .5rem .75rem;
+      border: 1px solid #4b5563;
+      border-radius: .45rem;
+      background: #1f2937;
+      color: inherit;
+      font: inherit;
+    }
+    input { flex: 1 1 16rem; }
+    button { cursor: pointer; }
+    button:disabled { cursor: not-allowed; opacity: .5; }
+    #status { font-weight: 700; color: #93c5fd; }
+    #logs {
+      max-height: 55vh;
+      overflow: auto;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      padding: .8rem;
+      border-radius: .45rem;
+      background: #030712;
+      font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .note { font-size: .9rem; }
+  </style>
+  <script
+    src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js"
+    integrity="sha512-XEKeWX+mI3Ov+tg2evDlVQFzVOIp4T8J3cNcCEPaEUGpxJV3eZaN8rHuvnFPvQpGJBHPmrozJDMpm2xcDvtmyQ=="
+    crossorigin="anonymous"
+    referrerpolicy="no-referrer"
+    defer></script>
+  <script src="./peer-diagnostic.js" defer></script>
+</head>
+<body>
+  <h1>Diagnostic PeerJS / ICE</h1>
+  <p>
+    Ouvrez cette page dans deux onglets du même navigateur. Créez un salon dans
+    le premier, puis rejoignez son identifiant dans le second.
+  </p>
+  <p id="status" role="status">Prêt</p>
+
+  <section>
+    <h2>Hébergeur</h2>
+    <div class="row">
+      <button id="btn-host" type="button">Créer un salon</button>
+      <input id="host-id" aria-label="Identifiant PeerJS de l’hébergeur" readonly placeholder="Identifiant attribué à l’ouverture">
+      <button id="btn-copy-id" type="button" disabled>Copier l’identifiant</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Invité</h2>
+    <form id="join-form" class="row">
+      <input id="join-id" aria-label="Identifiant PeerJS de l’hébergeur" required placeholder="Identifiant de l’hébergeur">
+      <button id="btn-join" type="submit">Rejoindre</button>
+    </form>
+  </section>
+
+  <section>
+    <div class="row">
+      <h2 style="margin-right:auto">Journal détaillé</h2>
+      <button id="btn-copy-logs" type="button">Copier le journal</button>
+      <button id="btn-clear-logs" type="button">Effacer</button>
+      <button id="btn-disconnect" type="button" disabled>Déconnecter</button>
+    </div>
+    <pre id="logs" aria-live="polite"></pre>
+    <p class="note">
+      Le journal masque les adresses IP candidates. Il contient les versions du
+      navigateur, les identifiants PeerJS, les états ICE et les compteurs WebRTC.
+      PeerJS Cloud sert uniquement à la signalisation ; aucun TURN n’est configuré.
+    </p>
+  </section>
+
+  <p class="note">
+    Cette page est autonome : elle ne charge ni le jeu, ni son service worker,
+    ni ses données locales.
+  </p>
+</body>
+</html>

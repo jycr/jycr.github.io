@@ -77,6 +77,33 @@ export function createPeerSync({ onStatus, onRemoteState, onLog, onIceFailed }) 
 
   const log = (msg) => onLog?.(msg);
 
+  function summarizeIceStats(report) {
+    const candidates = { local: {}, remote: {} };
+    const pairs = [];
+
+    report.forEach((stat) => {
+      if (stat.type === 'local-candidate' || stat.type === 'remote-candidate') {
+        const sideCandidates = stat.type === 'local-candidate' ? candidates.local : candidates.remote;
+        sideCandidates[stat.candidateType] = (sideCandidates[stat.candidateType] || 0) + 1;
+      }
+      if (stat.type === 'candidate-pair') {
+        const local = report.get(stat.localCandidateId);
+        const remote = report.get(stat.remoteCandidateId);
+        const selected = stat.selected || stat.nominated ? ' selected' : '';
+        pairs.push(
+          `${stat.state} ${local?.candidateType || '?'}-${remote?.candidateType || '?'} ${local?.protocol || '?'}-${remote?.protocol || '?'}${selected}`
+        );
+      }
+    });
+
+    const candidateCounts = (counts) =>
+      Object.entries(counts).map(([type, count]) => `${type}=${count}`).join(',');
+    return {
+      candidates: `local[${candidateCounts(candidates.local) || 'none'}] remote[${candidateCounts(candidates.remote) || 'none'}]`,
+      pairs: pairs.length ? pairs.join('; ') : 'none',
+    };
+  }
+
   function notifyIceFailed(side) {
     if (iceFailedEmitted) return;
     iceFailedEmitted = true;
@@ -137,12 +164,75 @@ export function createPeerSync({ onStatus, onRemoteState, onLog, onIceFailed }) 
     const pc = conn?.peerConnection;
     if (!pc) {
       log(`pc indisponible (${side}) -> ${conn?.peer}`);
-      return;
+      return { stop() {}, log() {} };
     }
 
     log(
       `pc init (${side}) ice=${pc.iceConnectionState} gather=${pc.iceGatheringState} conn=${pc.connectionState} sig=${pc.signalingState}`
     );
+
+    let statsTimer = null;
+    let latestStats = null;
+    let statsPending = false;
+    let statsLogged = false;
+    let statsErrorLogged = false;
+
+    function stopStatsSampling() {
+      if (statsTimer) {
+        clearInterval(statsTimer);
+        statsTimer = null;
+      }
+    }
+
+    function reportStatsError(err) {
+      if (statsErrorLogged) return;
+      statsErrorLogged = true;
+      log(`iceStats error (${side}): ${formatPeerError(err)}`);
+    }
+
+    function sampleIceStats() {
+      if (typeof pc.getStats !== 'function') {
+        reportStatsError(new Error('RTCPeerConnection.getStats is unavailable.'));
+        return;
+      }
+      if (statsPending) return;
+
+      statsPending = true;
+      Promise.resolve()
+        .then(() => pc.getStats())
+        .then((report) => {
+          latestStats = summarizeIceStats(report);
+        })
+        .catch(reportStatsError)
+        .finally(() => {
+          statsPending = false;
+        });
+    }
+
+    function logIceStats() {
+      if (statsLogged) return;
+      statsLogged = true;
+      stopStatsSampling();
+
+      function writeStats(stats) {
+        log(`iceStats (${side}): ${stats.candidates}`);
+        log(`icePairs (${side}): ${stats.pairs}`);
+      }
+
+      if (latestStats) {
+        writeStats(latestStats);
+        return;
+      }
+
+      Promise.resolve()
+        .then(() => pc.getStats())
+        .then(summarizeIceStats)
+        .then(writeStats)
+        .catch(reportStatsError);
+    }
+
+    sampleIceStats();
+    statsTimer = setInterval(sampleIceStats, 1000);
 
     pc.addEventListener('icecandidate', (event) => {
       if (event.candidate) {
@@ -158,25 +248,30 @@ export function createPeerSync({ onStatus, onRemoteState, onLog, onIceFailed }) 
       log(`iceState (${side}): ${pc.iceConnectionState}`);
       if (pc.iceConnectionState === 'failed') {
         notifyIceFailed(side);
+        logIceStats();
       }
     });
     pc.addEventListener('connectionstatechange', () => {
       log(`pcState (${side}): ${pc.connectionState}`);
       if (pc.connectionState === 'failed') {
         notifyIceFailed(side);
+        logIceStats();
       }
     });
     pc.addEventListener('signalingstatechange', () => {
       log(`sigState (${side}): ${pc.signalingState}`);
     });
+
+    return { stop: stopStatsSampling, log: logIceStats };
   }
 
   function attachConnectionHandlers(conn, { isHost }) {
     const side = isHost ? 'host' : 'guest';
     log(`conn attach (${side}) -> ${conn.peer}`);
-    inspectPeerConnection(conn, side);
+    const iceDiagnostics = inspectPeerConnection(conn, side);
 
     conn.on('open', () => {
+      iceDiagnostics.stop();
       if (!connections.includes(conn)) {
         connections.push(conn);
       }
@@ -201,6 +296,7 @@ export function createPeerSync({ onStatus, onRemoteState, onLog, onIceFailed }) 
     });
 
     conn.on('close', () => {
+      iceDiagnostics.stop();
       connections = connections.filter((c) => c !== conn);
       log(`conn close (${side}) -> ${conn.peer}`);
       if (!isHost && !manualDisconnect) {
@@ -225,6 +321,7 @@ export function createPeerSync({ onStatus, onRemoteState, onLog, onIceFailed }) 
       );
       if (err?.type === 'negotiation-failed') {
         notifyIceFailed(side);
+        iceDiagnostics.log();
       }
     });
   }
