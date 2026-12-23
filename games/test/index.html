@@ -401,6 +401,24 @@
   </div>
 
   <script>
+window.addEventListener("error", (e) => {
+  const box = document.getElementById("log-container");
+  if (box) {
+    const d = document.createElement("div");
+    d.className = "log-entry log-err";
+    d.textContent = `[ERR] ${e.message} (${e.filename}:${e.lineno})`;
+    box.appendChild(d);
+  }
+});
+window.addEventListener("unhandledrejection", (e) => {
+  const box = document.getElementById("log-container");
+  if (box) {
+    const d = document.createElement("div");
+    d.className = "log-entry log-err";
+    d.textContent = `[PROMISE] ${e.reason?.message || e.reason}`;
+    box.appendChild(d);
+  }
+});
     (() => {
       "use strict";
 
