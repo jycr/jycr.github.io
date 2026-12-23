@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>WebRTC P2P Chat — SDP Binaire Compressé &amp; QR Basse Densité</title>
+  <title>WebRTC P2P Chat — SDP Binaire + Test Cycle QR + Logs Scan</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -121,7 +121,7 @@
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 0.75rem;
-      max-width: 500px;
+      max-width: 520px;
       width: 100%;
       padding: 1.25rem;
       display: flex;
@@ -196,7 +196,7 @@
     .stat-value { font-family: var(--mono); font-size: 0.88rem; font-weight: 600; margin-top: 0.2rem; word-break: break-all; }
 
     #log-container {
-      height: 240px;
+      height: 260px;
       overflow-y: auto;
       background-color: #020617;
       border: 1px solid var(--border);
@@ -214,6 +214,7 @@
     .log-info { color: #e2e8f0; }
     .log-ice  { color: #38bdf8; }
     .log-pair { color: #c084fc; }
+    .log-scan { color: #67e8f9; }
     .log-warn { color: #fbbf24; }
     .log-err  { color: #f87171; }
     .log-ok   { color: #34d399; }
@@ -223,10 +224,11 @@
   <div class="container">
     <header>
       <div>
-        <h1>WebRTC P2P Chat (SDP Binaire Compressé &amp; QR Basse Densité)</h1>
-        <p>Élagage SDP, <code>deflate-raw</code> binaire, trames courtes <code>[0xA5,0x5A,...]</code> (sans Base64 dans le QR).</p>
+        <h1>WebRTC P2P Chat (SDP Binaire + Test Cycle QR + Logs Scan)</h1>
+        <p>Pipeline binaire <code>deflate-raw</code>, test aller-retour local et diagnostic détaillé du scan QR.</p>
       </div>
       <div class="btn-row">
+        <button id="btn-test-qr-cycle" class="secondary" type="button" disabled>Tester cycle QR</button>
         <button id="btn-reset" class="secondary" type="button">Réinitialiser la session</button>
       </div>
     </header>
@@ -339,7 +341,7 @@
 
     <!-- 3. Débogage -->
     <section class="card" aria-labelledby="title-debug">
-      <h2 id="title-debug">Panneau de débogage réseau en temps réel</h2>
+      <h2 id="title-debug">Panneau de débogage réseau &amp; scan QR</h2>
       <div class="stats-grid">
         <div class="stat-box"><div class="stat-label">iceConnectionState</div><div id="stat-ice-state" class="stat-value">new</div></div>
         <div class="stat-box"><div class="stat-label">connectionState</div><div id="stat-conn-state" class="stat-value">new</div></div>
@@ -349,7 +351,7 @@
       </div>
       <div class="field-group">
         <div style="display:flex; justify-content:space-between; align-items:center;">
-          <label for="log-container">Journal ICE, compression &amp; événements :</label>
+          <label for="log-container">Journal ICE, compression &amp; debug scan QR :</label>
           <button id="btn-clear-logs" class="secondary" type="button" style="padding:0.25rem 0.6rem; font-size:0.75rem;">Effacer</button>
         </div>
         <div id="log-container" role="log"></div>
@@ -402,9 +404,6 @@
     (() => {
       "use strict";
 
-      /**
-       * 1. Élagage SDP agressif pour DataChannel + ICE.
-       */
       function stripSdpForQr(sdp) {
         const keepPrefixes = [
           "v=", "o=", "s=", "t=", "m=application", "c=IN",
@@ -417,9 +416,6 @@
           .join("\n");
       }
 
-      /**
-       * 2. Compression maximale native (deflate-raw) -> Uint8Array binaire.
-       */
       async function compressSdpToBinary(sdpDesc) {
         const compact = JSON.stringify({
           t: sdpDesc.type === "offer" ? 0 : 1,
@@ -445,10 +441,6 @@
         return { rawBytes, compressedBytes: out, method: "raw" };
       }
 
-      /**
-       * 3. Découpage en trames binaires courtes (faible densité QR, ~120 octets/QR).
-       *    En-tête : [0xA5, 0x5A, sid0, sid1, partIndex, partTotal, ...payload]
-       */
       function packBinaryQrFrames(compressedBytes, maxChunkBytes = 120) {
         const sid = crypto.getRandomValues(new Uint8Array(2));
         const total = Math.max(1, Math.ceil(compressedBytes.length / maxChunkBytes));
@@ -469,9 +461,6 @@
         return frames;
       }
 
-      /**
-       * 4. Réassemblage & décompression inverse depuis les trames binaires.
-       */
       async function unpackBinaryQrFrames(framesMap, sidHex, total) {
         const chunks = [];
         let totalLen = 0;
@@ -510,9 +499,6 @@
         };
       }
 
-      /**
-       * Générateur QR Code binaire (mode Byte, ECC-L, versions 1..12) avec zone calme large.
-       */
       const QRCodeGenerator = (() => {
         const EXP = new Uint8Array(512);
         const LOG = new Uint8Array(256);
@@ -707,7 +693,7 @@
 
       const DEFAULT_STUN_SERVERS = [{ urls: "stun:stun.l.google.com:19302" }];
       const STATS_INTERVAL_MS = 1000;
-      const STORAGE_KEY = "webrtc_p2p_turn_config_v3";
+      const STORAGE_KEY = "webrtc_p2p_turn_config_v4";
 
       let pc = null, dataChannel = null, statsTimer = null, lastPairsSnapshot = "";
       let activeRtcConfig = {
@@ -717,13 +703,13 @@
         filterOpts: { excludeMdns: true, excludeHost: true, excludeIpv6: true }
       };
 
-      // État SDP & QR binaire
       let lastLocalDesc = { offer: null, answer: null };
       let qrFrames = [], qrIndex = 0, currentQrTitle = "sdp-bin-qr", qrStatsText = "";
-      const binaryBuckets = new Map(); // sidHex -> { total, parts: Map<number, Uint8Array> }
-      let scanTarget = null, scanStream = null, scanRafId = null, barcodeDetector = null;
+      const binaryBuckets = new Map();
+      let scanTarget = null, scanStream = null, scanRafId = null, barcodeDetector = null, scanTicks = 0, lastScanErr = "";
 
       const el = {
+        btnTestQrCycle: document.getElementById("btn-test-qr-cycle"),
         turnHost: document.getElementById("turn-host"),
         turnPort: document.getElementById("turn-port"),
         turnTransports: document.getElementById("turn-transports"),
@@ -813,6 +799,35 @@
         return { desc: { type: desc.type, sdp: filtered.join("\r\n") }, removed, kept: seen.size };
       }
 
+      function updateTestCycleButton() {
+        el.btnTestQrCycle.disabled = !(lastLocalDesc.offer || lastLocalDesc.answer);
+      }
+
+      async function runQrRoundTripTest() {
+        const role = lastLocalDesc.offer ? "offer" : "answer";
+        const desc = lastLocalDesc[role];
+        if (!desc) return;
+
+        try {
+          const { rawBytes, compressedBytes, method } = await compressSdpToBinary(desc);
+          const frames = packBinaryQrFrames(compressedBytes, 120);
+          const sidHex = `${frames[0][2].toString(16).padStart(2, "0")}${frames[0][3].toString(16).padStart(2, "0")}`;
+          const map = new Map();
+          for (const f of frames) map.set(`${sidHex}:${f[4]}`, f.slice(6));
+          const unpacked = await unpackBinaryQrFrames(map, sidHex, frames[0][5]);
+
+          const ratio = rawBytes.length ? ((compressedBytes.length / rawBytes.length) * 100).toFixed(1) : "100.0";
+          const typeMatches = unpacked.type === desc.type;
+          const hasIce = unpacked.sdp.includes("a=ice-ufrag:") && unpacked.sdp.includes("a=fingerprint:");
+          log(
+            `Test cycle QR (${role}) OK=${typeMatches && hasIce} : brut=${rawBytes.length}o -> ${method}=${compressedBytes.length}o (${ratio}%) -> ${frames.length} trames.`,
+            typeMatches && hasIce ? "ok" : "warn"
+          );
+        } catch (err) {
+          log(`Test cycle QR ÉCHEC : ${err.message}`, "err");
+        }
+      }
+
       async function openBinaryQrModal(title, roleKey) {
         const desc = lastLocalDesc[roleKey];
         if (!desc) return;
@@ -822,11 +837,11 @@
 
         const { rawBytes, compressedBytes, method } = await compressSdpToBinary(desc);
         const ratio = rawBytes.length ? ((compressedBytes.length / rawBytes.length) * 100).toFixed(1) : "100.0";
-        log(`Compression ${method} (${roleKey}) : ${rawBytes.length} o -> ${compressedBytes.length} o (${ratio}%).`, "ok");
+        log(`Compression ${method} (${roleKey}) : ${rawBytes.length}o -> ${compressedBytes.length}o (${ratio}%).`, "ok");
 
         qrFrames = packBinaryQrFrames(compressedBytes, 120);
         qrIndex = 0;
-        qrStatsText = `${method} ${compressedBytes.length}/${rawBytes.length} o (${ratio}%)`;
+        qrStatsText = `${method} ${compressedBytes.length}/${rawBytes.length}o (${ratio}%)`;
         renderBinaryQrFrame();
       }
 
@@ -836,23 +851,27 @@
         el.qrPageLabel.textContent = `${qrIndex + 1} / ${qrFrames.length}`;
         el.btnQrPrev.disabled = qrIndex === 0;
         el.btnQrNext.disabled = qrIndex === qrFrames.length - 1;
-        el.qrMeta.textContent = `Trame ${qrIndex + 1}/${qrFrames.length} • QR v${info.version} (${info.frameBytesLen} o bin) • ${qrStatsText}`;
+        el.qrMeta.textContent = `Trame ${qrIndex + 1}/${qrFrames.length} • QR v${info.version} (${info.frameBytesLen}o bin) • ${qrStatsText}`;
       }
 
       function closeQrModal() { el.qrModal.classList.remove("open"); }
 
       function extractBytesFromBarcode(code) {
-        if (code.rawBytes && code.rawBytes.length) return new Uint8Array(code.rawBytes);
+        if (code.rawBytes && code.rawBytes.length) return { bytes: new Uint8Array(code.rawBytes), source: "rawBytes" };
         const s = code.rawValue || "";
         const bytes = new Uint8Array(s.length);
         for (let i = 0; i < s.length; i++) bytes[i] = s.charCodeAt(i) & 0xff;
-        return bytes;
+        return { bytes, source: "rawValue" };
       }
 
       async function handleScannedBinaryFrame(code) {
-        const bytes = extractBytesFromBarcode(code);
+        const { bytes, source } = extractBytesFromBarcode(code);
+        const hexHead = Array.from(bytes.slice(0, 8)).map((b) => b.toString(16).padStart(2, "0")).join(" ");
+        log(`Scan QR détecté (fmt=${code.format || "?"}, src=${source}, len=${bytes.length}, head=[${hexHead}]).`, "scan");
+
         if (bytes.length < 7 || bytes[0] !== 0xa5 || bytes[1] !== 0x5a) {
-          el.scanStatus.textContent = "QR détecté mais en-tête binaire [0xA5,0x5A] absent.";
+          el.scanStatus.textContent = `QR détecté (${bytes.length}o) mais en-tête [A5 5A] absent : [${hexHead}]`;
+          log(`Scan rejeté : en-tête attendu a5 5a, reçu [${hexHead}].`, "warn");
           return;
         }
         const sidHex = `${bytes[2].toString(16).padStart(2, "0")}${bytes[3].toString(16).padStart(2, "0")}`;
@@ -865,6 +884,7 @@
         bucket.map.set(`${sidHex}:${partIndex}`, payload);
 
         el.scanStatus.textContent = `Trame ${bucket.map.size}/${partTotal} reçue (sid=${sidHex})...`;
+        log(`Trame binaire acceptée : sid=${sidHex}, part=${partIndex + 1}/${partTotal} (${bucket.map.size}/${partTotal} reçues).`, "scan");
         if (bucket.map.size < partTotal) return;
 
         const desc = await unpackBinaryQrFrames(bucket.map, sidHex, partTotal);
@@ -873,11 +893,11 @@
 
         if (scanTarget === "offer") {
           el.offerInput.value = b64;
-          log(`Offre SDP reconstituée depuis ${partTotal} trames binaires (${b64.length} car. Base64).`, "ok");
+          log(`Offre SDP reconstituée depuis ${partTotal} trames binaires (${b64.length} car.).`, "ok");
         } else if (scanTarget === "answer") {
           el.answerInput.value = b64;
           el.btnSetAnswer.disabled = !pc;
-          log(`Réponse SDP reconstituée depuis ${partTotal} trames binaires (${b64.length} car. Base64).`, "ok");
+          log(`Réponse SDP reconstituée depuis ${partTotal} trames binaires (${b64.length} car.).`, "ok");
         }
         closeScanModal();
       }
@@ -886,11 +906,16 @@
         if ("BarcodeDetector" in window) {
           try {
             const fmts = await BarcodeDetector.getSupportedFormats();
+            log(`BarcodeDetector formats : ${fmts.join(", ") || "aucun"}.`, "scan");
             if (fmts.includes("qr_code")) {
               barcodeDetector = new BarcodeDetector({ formats: ["qr_code"] });
               return true;
             }
-          } catch {}
+          } catch (err) {
+            log(`BarcodeDetector getSupportedFormats erreur : ${err.message}`, "warn");
+          }
+        } else {
+          log("BarcodeDetector absent dans ce navigateur.", "warn");
         }
         barcodeDetector = null;
         return false;
@@ -898,12 +923,15 @@
 
       async function openScanModal(target) {
         scanTarget = target;
+        scanTicks = 0;
+        lastScanErr = "";
         el.scanTitle.textContent = target === "offer" ? "Scanner QR Binaire — Offre" : "Scanner QR Binaire — Réponse";
         el.scanStatus.textContent = "Initialisation caméra...";
         el.scanModal.classList.add("open");
         const hasDetector = await initBarcodeDetector();
         if (!navigator.mediaDevices?.getUserMedia) {
           el.scanStatus.textContent = "Caméra indisponible. Utilisez l'import image.";
+          log("Scan : getUserMedia indisponible (HTTPS requis).", "warn");
           return;
         }
         try {
@@ -913,6 +941,10 @@
           });
           el.scanVideo.srcObject = scanStream;
           await el.scanVideo.play();
+          const track = scanStream.getVideoTracks()[0];
+          const settings = track?.getSettings ? track.getSettings() : {};
+          log(`Caméra active : ${settings.width || "?"}x${settings.height || "?"} (facing=${settings.facingMode || "?"}).`, "scan");
+
           if (!hasDetector) {
             el.scanStatus.textContent = "BarcodeDetector non supporté — utilisez l'import image ou le copier-coller.";
             return;
@@ -920,20 +952,29 @@
           el.scanStatus.textContent = "Caméra active — présentez le QR Code...";
           const tick = async () => {
             if (!el.scanModal.classList.contains("open")) return;
+            scanTicks++;
             try {
               if (el.scanVideo.readyState >= 2 && barcodeDetector) {
                 const codes = await barcodeDetector.detect(el.scanVideo);
-                if (codes?.[0]) {
+                if (codes && codes.length > 0) {
                   await handleScannedBinaryFrame(codes[0]);
                   if (!el.scanModal.classList.contains("open")) return;
+                } else if (scanTicks % 60 === 0) {
+                  log(`Scan debug : ${scanTicks} ticks sans détection qr_code.`, "scan");
                 }
               }
-            } catch {}
+            } catch (err) {
+              if (err.message !== lastScanErr) {
+                lastScanErr = err.message;
+                log(`Scan detect() erreur : ${err.message}`, "warn");
+              }
+            }
             scanRafId = requestAnimationFrame(tick);
           };
           scanRafId = requestAnimationFrame(tick);
         } catch (err) {
           el.scanStatus.textContent = `Caméra indisponible (${err.message}). Utilisez le repli image.`;
+          log(`Scan getUserMedia erreur : ${err.message}`, "err");
         }
       }
 
@@ -1143,6 +1184,7 @@
         lastPairsSnapshot = "";
         binaryBuckets.clear();
         lastLocalDesc = { offer: null, answer: null };
+        updateTestCycleButton();
         if (dataChannel) { try { dataChannel.close(); } catch {} dataChannel = null; }
         if (pc) { try { pc.close(); } catch {} pc = null; }
         if (clearUI) {
@@ -1155,6 +1197,8 @@
         }
       }
 
+      el.btnTestQrCycle.addEventListener("click", runQrRoundTripTest);
+
       el.btnCreateOffer.addEventListener("click", async () => {
         try {
           applyIceConfig(false); el.btnCreateOffer.disabled = true; createPeerConnection();
@@ -1164,6 +1208,7 @@
           await pollStats();
           const filtered = filterSessionDescription(pc.localDescription, activeRtcConfig.filterOpts);
           lastLocalDesc.offer = filtered.desc;
+          updateTestCycleButton();
           const b64 = encodeSDP(filtered.desc);
           el.offerOutput.value = b64;
           el.btnCopyOffer.disabled = el.btnQrOffer.disabled = el.btnSetAnswer.disabled = false;
@@ -1197,6 +1242,7 @@
           await pollStats();
           const filtered = filterSessionDescription(pc.localDescription, activeRtcConfig.filterOpts);
           lastLocalDesc.answer = filtered.desc;
+          updateTestCycleButton();
           const b64 = encodeSDP(filtered.desc);
           el.answerOutput.value = b64;
           el.btnCopyAnswer.disabled = el.btnQrAnswer.disabled = false;
@@ -1230,9 +1276,16 @@
           c.getContext("2d").drawImage(bmp, 0, 0);
           await initBarcodeDetector();
           const codes = barcodeDetector ? await barcodeDetector.detect(c) : [];
-          if (!codes?.[0]) throw new Error("Aucun QR détecté.");
+          if (!codes?.[0]) {
+            log("Import image : aucun QR détecté par BarcodeDetector.", "warn");
+            el.scanStatus.textContent = "Aucun QR détecté.";
+            return;
+          }
           await handleScannedBinaryFrame(codes[0]);
-        } catch (err) { el.scanStatus.textContent = err.message; }
+        } catch (err) {
+          log(`Import image erreur : ${err.message}`, "err");
+          el.scanStatus.textContent = err.message;
+        }
       });
 
       el.btnApplyConfig.addEventListener("click", () => applyIceConfig(true));
@@ -1243,7 +1296,7 @@
 
       loadFormConfig();
       applyIceConfig(false);
-      log("Prêt : pipeline binaire actif (stripSdpForQr -> deflate-raw -> trames 120 o).", "info");
+      log("Prêt : test cycle QR et logs de debug scan activés.", "info");
     })();
   </script>
 </body>
