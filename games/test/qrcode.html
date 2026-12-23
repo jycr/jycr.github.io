@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Labo QR Code & Compression Native JS</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'Fira Code', 'ui-monospace', 'monospace']
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Police Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <!-- qrcode-generator (Kazuhiko Arase) - supporte le mode Byte 8-bit brut -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+    <style>
+        /* Zone de silence (quiet zone) propre pour faciliter la lecture optique */
+        .qr-container {
+            background-color: #ffffff;
+            padding: 16px;
+            border-radius: 12px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+        }
+        .qr-container canvas {
+            display: block;
+            image-rendering: pixelated;
+        }
+        /* Animation de scan sur la vidéo */
+        @keyframes scanline {
+            0% { transform: translateY(0); }
+            50% { transform: translateY(220px); }
+            100% { transform: translateY(0); }
+        }
+        .scan-overlay-line {
+            animation: scanline 2.5s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans min-h-screen antialiased selection:bg-indigo-500 selection:text-white">
+
+    <!-- Conteneur principal -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+
+        <!-- En-tête -->
+        <header class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-800 pb-6">
+            <div>
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/30 text-indigo-400 text-xs font-medium mb-3">
+                    <span class="w-2 h-2 rounded-full bg-indigo-400 animate-pulse"></span>
+                    Web APIs Natives • Laboratoire de Test
+                </div>
+                <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+                    QR Code &amp; Compression Native JS
+                </h1>
+                <p class="text-slate-400 text-sm sm:text-base mt-1">
+                    Comparaison <code class="text-indigo-300 bg-slate-900 px-1.5 py-0.5 rounded">CompressionStream</code>, encodage Binaire brut vs Base64, et lecture via <code class="text-indigo-300 bg-slate-900 px-1.5 py-0.5 rounded">BarcodeDetector</code>.
+                </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-3">
+                <button id="btnTestCanvasAll" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] text-white font-medium text-sm shadow-lg shadow-indigo-900/30 transition flex items-center gap-2 cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    Tester le décodage natif sur les Canvas
+                </button>
+            </div>
+        </header>
+
+        <!-- Section 1 : Diagnostic des capacités natives du navigateur -->
+        <section class="bg-slate-900/70 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl">
+            <h2 class="text-lg font-semibold text-white flex items-center gap-2 mb-4">
+                <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"/></svg>
+                Diagnostic des API natives du navigateur
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="capabilitiesGrid">
+                <!-- Rempli dynamiquement en JS -->
+            </div>
+            <div id="barcodeFormatsBox" class="mt-4 hidden">
+                <p class="text-xs font-medium text-slate-400 uppercase tracking-wider mb-2">Formats supportés par BarcodeDetector :</p>
+                <div id="barcodeFormatsList" class="flex flex-wrap gap-2"></div>
+            </div>
+            <div id="barcodeFallbackNote" class="mt-4 hidden p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-sm">
+                <strong>Information :</strong> L'API native <code class="bg-amber-950/60 px-1 rounded">BarcodeDetector</code> n'est pas disponible sur ce navigateur (elle est principalement supportée sur Chrome/Edge sous macOS, Android et ChromeOS). Pour un usage cross-browser en production, on utilise généralement un polyfill WebAssembly (ex: <code>zxing-wasm</code> ou <code>zbar-wasm</code>) ou une bibliothèque JS pure comme <code>jsQR</code>. Vous pouvez tout de même utiliser votre téléphone pour scanner les QR codes ci-dessous !
+            </div>
+        </section>
+
+        <!-- Section 2 : Données d'entrée & Compression Native -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Texte d'entrée -->
+            <div class="lg:col-span-5 bg-slate-900/70 border border-slate-800 rounded-2xl p-5 sm:p-6 flex flex-col">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-lg font-semibold text-white">1. Données d'entrée</h2>
+                    <span id="inputBytesBadge" class="text-xs font-mono px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 border border-slate-700">0 octets UTF-8</span>
+                </div>
+                <textarea id="inputText" rows="7" class="w-full flex-1 bg-slate-950 border border-slate-700 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 rounded-xl p-3.5 text-sm text-slate-200 font-mono leading-relaxed outline-none transition resize-y" placeholder="Saisissez le texte à compresser et encoder..."></textarea>
+                <div class="flex flex-wrap items-center justify-between gap-2 mt-3">
+                    <button id="btnResetText" class="text-xs text-slate-400 hover:text-slate-200 underline underline-offset-4 cursor-pointer">
+                        Réinitialiser le Lorem Ipsum
+                    </button>
+                    <button id="btnRecompress" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-white border border-slate-700 transition cursor-pointer">
+                        Recalculer &amp; Régénérer
+                    </button>
+                </div>
+            </div>
+
+            <!-- Tableau comparatif de compression -->
+            <div class="lg:col-span-7 bg-slate-900/70 border border-slate-800 rounded-2xl p-5 sm:p-6">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <h2 class="text-lg font-semibold text-white">2. Comparatif Compression Native JS</h2>
+                    <span id="bestAlgoBadge" class="text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                        Calcul...
+                    </span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead>
+                            <tr class="border-b border-slate-800 text-slate-400 text-xs uppercase tracking-wider">
+                                <th class="py-2.5 px-3">Algorithme</th>
+                                <th class="py-2.5 px-3 text-right">Brut</th>
+                                <th class="py-2.5 px-3 text-right">Compressé</th>
+                                <th class="py-2.5 px-3 text-right">Base64</th>
+                                <th class="py-2.5 px-3 text-right">Gain</th>
+                                <th class="py-2.5 px-3 text-center">Choix</th>
+                            </tr>
+                        </thead>
+                        <tbody id="compressionTableBody" class="divide-y divide-slate-800/70 font-mono text-xs sm:text-sm">
+                            <!-- Rempli dynamiquement -->
+                        </tbody>
+                    </table>
+                </div>
+                <div class="mt-4 p-3 rounded-xl bg-slate-950/70 border border-slate-800 text-xs text-slate-400 leading-relaxed">
+                    <strong class="text-slate-300">Note technique :</strong> <code class="text-indigo-300">deflate-raw</code> supprime l'en-tête et la somme de contrôle zlib/gzip, offrant généralement le meilleur taux de compression pour les petits textes transmis par QR Code. L'encodage <strong class="text-slate-300">Base64</strong> ajoute un surcoût fixe de ~33% mais ne contient que des caractères ASCII sûrs.
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 3 : Grille des QR Codes générés -->
+        <section class="space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-slate-900/70 border border-slate-800 rounded-2xl p-4 sm:px-6">
+                <div>
+                    <h2 class="text-lg font-semibold text-white">3. QR Codes générés (Binaire brut vs Base64)</h2>
+                    <p class="text-xs text-slate-400 mt-0.5">Comparez la densité des modules selon l'encodage et le niveau de correction d'erreur (L, M, Q, H).</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-4">
+                    <!-- Sélecteur de taille -->
+                    <div class="flex items-center gap-2 text-xs text-slate-300">
+                        <label for="qrSizeSlider">Taille :</label>
+                        <input type="range" id="qrSizeSlider" min="160" max="340" step="10" value="230" class="w-24 sm:w-32 accent-indigo-500 cursor-pointer">
+                        <span id="qrSizeValue" class="font-mono w-12 text-right">230px</span>
+                    </div>
+                    <!-- Toggle afficher tous les niveaux -->
+                    <button id="btnToggleAllLevels" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-indigo-300 border border-slate-700 transition cursor-pointer">
+                        Afficher tous les niveaux (L, M, Q, H)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Grille de cartes -->
+            <div id="qrGrid" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Rempli dynamiquement -->
+            </div>
+        </section>
+
+        <!-- Section 4 : Scanner Caméra & Import d'Image -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Caméra & Image -->
+            <div class="lg:col-span-6 bg-slate-900/70 border border-slate-800 rounded-2xl p-5 sm:p-6 space-y-4">
+                <h2 class="text-lg font-semibold text-white flex items-center gap-2">
+                    <svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                    4. Scanner &amp; Décoder (BarcodeDetector)
+                </h2>
+
+                <div class="flex flex-wrap items-center gap-3">
+                    <button id="btnStartCamera" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium transition cursor-pointer flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        Démarrer la caméra
+                    </button>
+                    <button id="btnStopCamera" class="hidden px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-medium transition cursor-pointer">
+                        Arrêter la caméra
+                    </button>
+                    <label class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-sm font-medium transition cursor-pointer flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                        Importer une image
+                        <input type="file" id="fileInput" accept="image/*" class="hidden">
+                    </label>
+                </div>
+
+                <!-- Sélecteur de caméra -->
+                <div id="cameraSelectWrapper" class="hidden">
+                    <label for="cameraSelect" class="block text-xs text-slate-400 mb-1">Choisir la caméra :</label>
+                    <select id="cameraSelect" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 outline-none focus:border-indigo-500"></select>
+                </div>
+
+                <!-- Zone vidéo -->
+                <div id="videoWrapper" class="relative rounded-xl overflow-hidden bg-slate-950 border border-slate-800 aspect-video flex items-center justify-center">
+                    <video id="cameraVideo" class="w-full h-full object-cover hidden" playsinline muted></video>
+                    <div id="cameraPlaceholder" class="text-center p-6 text-slate-500 text-sm">
+                        <svg class="w-10 h-10 mx-auto mb-2 opacity-40" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
+                        La caméra est arrêtée.<br>Démarrez la caméra ou importez une image de QR code.
+                    </div>
+                    <div id="scanOverlay" class="hidden absolute inset-0 pointer-events-none border-2 border-indigo-500/40 rounded-xl">
+                        <div class="w-full h-0.5 bg-indigo-400 shadow-[0_0_12px_rgba(99,102,241,0.9)] scan-overlay-line"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Résultat du scan -->
+            <div class="lg:col-span-6 bg-slate-900/70 border border-slate-800 rounded-2xl p-5 sm:p-6 flex flex-col space-y-4">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-lg font-semibold text-white">Résultat du décodage &amp; Décompression</h2>
+                    <span id="scanStatusBadge" class="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-800 text-slate-400 border border-slate-700">En attente</span>
+                </div>
+
+                <div>
+                    <label class="text-xs font-medium text-slate-400 uppercase tracking-wider">Texte restauré (après décompression native) :</label>
+                    <div id="decodedTextOutput" class="mt-1.5 min-h-[96px] p-3.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-emerald-300 font-mono whitespace-pre-wrap break-words">
+                        Aucun QR code scanné pour l'instant.
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="text-xs font-medium text-slate-400 uppercase tracking-wider">Méthode détectée :</label>
+                        <div id="decodedMetaMethod" class="mt-1 p-2.5 rounded-lg bg-slate-950 border border-slate-800 text-xs font-mono text-slate-300">-</div>
+                    </div>
+                    <div>
+                        <label class="text-xs font-medium text-slate-400 uppercase tracking-wider">Intégrité (vs texte d'entrée) :</label>
+                        <div id="decodedMetaIntegrity" class="mt-1 p-2.5 rounded-lg bg-slate-950 border border-slate-800 text-xs font-mono text-slate-300">-</div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="text-xs font-medium text-slate-400 uppercase tracking-wider">Flux brut lu (aperçu Hex / Base64) :</label>
+                    <div id="decodedRawOutput" class="mt-1.5 max-h-28 overflow-y-auto p-3 rounded-xl bg-slate-950 border border-slate-800 text-[11px] font-mono text-slate-400 break-all">
+                        -
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Boîte de message toast (remplace alert) -->
+        <div id="toastBox" class="fixed bottom-5 right-5 z-50 hidden max-w-sm bg-slate-900 border border-slate-700 text-slate-100 px-4 py-3 rounded-xl shadow-2xl text-sm flex items-center gap-3">
+            <span id="toastText"></span>
+        </div>
+
+    </div>
+
+    <script>
+        // ============================================================
+        // DONNÉES INITIALES & ÉTAT GLOBAL
+        // ============================================================
+        const DEFAULT_LOREM = "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nulla eu dictum urna, ut tempus felis. Curabitur et congue odio. Etiam gravida varius lectus, vel semper nulla lacinia ac. Sed sagittis posuere lorem, sit amet hendrerit augue egestas et. Vestibulum neque dui, tristique ac commodo eu, fermentum eu erat. Fusce et dolor vel dolor blandit porttitor sed at lectus. Nulla bibendum finibus lorem a semper. Ut quis porta ante. Duis sagittis turpis vel risus suscipit, et maximus orci congue.";
+
+        const state = {
+            compressionResults: [], // { format, compressedBytes, base64String, ratio }
+            selectedFormat: null,   // Meilleur format sélectionné (ex: 'deflate-raw')
+            showAllLevels: false,   // false = L & H (4 cartes), true = L, M, Q, H (8 cartes)
+            qrSize: 230,
+            hasBarcodeDetector: 'BarcodeDetector' in window,
+            hasCompressionStream: 'CompressionStream' in window && 'DecompressionStream' in window,
+            hasGetUserMedia: !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia),
+            barcodeDetectorInstance: null,
+            cameraStream: null,
+            scanLoopId: null,
+            qrEntries: [] // Liste des QR générés pour test direct sur canvas
+        };
+
+        // Références DOM
+        const inputTextEl = document.getElementById('inputText');
+        const inputBytesBadge = document.getElementById('inputBytesBadge');
+        const compressionTableBody = document.getElementById('compressionTableBody');
+        const bestAlgoBadge = document.getElementById('bestAlgoBadge');
+        const qrGrid = document.getElementById('qrGrid');
+        const qrSizeSlider = document.getElementById('qrSizeSlider');
+        const qrSizeValue = document.getElementById('qrSizeValue');
+        const btnToggleAllLevels = document.getElementById('btnToggleAllLevels');
+
+        // ============================================================
+        // UTILITAIRES (Toast, Base64, Hex, Conversion binaire)
+        // ============================================================
+        function showToast(message, duration = 3500) {
+            const box = document.getElementById('toastBox');
+            document.getElementById('toastText').textContent = message;
+            box.classList.remove('hidden');
+            clearTimeout(showToast._timer);
+            showToast._timer = setTimeout(() => box.classList.add('hidden'), duration);
+        }
+
+        function uint8ToBase64(bytes) {
+            let binary = '';
+            const chunkSize = 0x8000;
+            for (let i = 0; i < bytes.length; i += chunkSize) {
+                binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+            }
+            return btoa(binary);
+        }
+
+        function base64ToUint8(b64) {
+            const binary = atob(b64);
+            const bytes = new Uint8Array(binary.length);
+            for (let i = 0; i < binary.length; i++) {
+                bytes[i] = binary.charCodeAt(i);
+            }
+            return bytes;
+        }
+
+        /** Convertit un Uint8Array en chaîne binaire 8-bit (1 octet = 1 charCode 0..255) pour qrcode-generator */
+        function uint8ToBinaryString(bytes) {
+            let str = '';
+            for (let i = 0; i < bytes.length; i++) {
+                str += String.fromCharCode(bytes[i]);
+            }
+            return str;
+        }
+
+        function bytesToHex(bytes, maxLen = 64) {
+            const slice = bytes.slice(0, maxLen);
+            const hex = Array.from(slice).map(b => b.toString(16).padStart(2, '0')).join(' ');
+            return bytes.length > maxLen ? `${hex} ... (${bytes.length} octets)` : hex;
+        }
+
+        // ============================================================
+        // COMPRESSION & DÉCOMPRESSION NATIVE (CompressionStream)
+        // ============================================================
+        async function compressNative(bytes, format) {
+            const cs = new CompressionStream(format);
+            const writer = cs.writable.getWriter();
+            writer.write(bytes);
+            writer.close();
+            const response = new Response(cs.readable);
+            const buffer = await response.arrayBuffer();
+            return new Uint8Array(buffer);
+        }
+
+        async function decompressNative(bytes, format) {
+            const ds = new DecompressionStream(format);
+            const writer = ds.writable.getWriter();
+            writer.write(bytes);
+            writer.close();
+            const response = new Response(ds.readable);
+            const buffer = await response.arrayBuffer();
+            return new Uint8Array(buffer);
+        }
+
+        /** Tente de décompresser un tableau d'octets avec plusieurs algorithmes natifs */
+        async function tryAutoDecompress(bytes) {
+            const formats = ['deflate-raw', 'deflate', 'gzip'];
+            const decoder = new TextDecoder('utf-8', { fatal: true });
+            for (const fmt of formats) {
+                try {
+                    const out = await decompressNative(bytes, fmt);
+                    const text = decoder.decode(out);
+                    if (text.length > 0) {
+                        return { ok: true, format: fmt, text };
+                    }
+                } catch (e) {
+                    // On essaie le format suivant
+                }
+            }
+            return { ok: false, format: null, text: null };
+        }
+
+        // ============================================================
+        // 1. DIAGNOSTIC DES CAPACITÉS DU NAVIGATEUR
+        // ============================================================
+        async function runDiagnostics() {
+            const grid = document.getElementById('capabilitiesGrid');
+            const makeCard = (title, ok, detail, sub) => `
+                <div class="p-4 rounded-xl bg-slate-950/80 border ${ok ? 'border-emerald-500/30' : 'border-rose-500/30'} flex flex-col gap-1">
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm font-medium text-slate-200">${title}</span>
+                        <span class="text-xs font-semibold px-2 py-0.5 rounded-full ${ok ? 'bg-emerald-500/15 text-emerald-300' : 'bg-rose-500/15 text-rose-300'}">
+                            ${ok ? 'Supporté' : 'Indisponible'}
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-400">${detail}</p>
+                    <p class="text-[11px] font-mono text-slate-500 mt-1">${sub}</p>
+                </div>
+            `;
+
+            grid.innerHTML =
+                makeCard(
+                    'CompressionStream',
+                    state.hasCompressionStream,
+                    'Compression & décompression native (deflate-raw, deflate, gzip).',
+                    state.hasCompressionStream ? 'API native prête' : 'Non supporté par ce navigateur'
+                ) +
+                makeCard(
+                    'BarcodeDetector',
+                    state.hasBarcodeDetector,
+                    'Lecture native de QR codes & codes-barres via le moteur OS/navigateur.',
+                    state.hasBarcodeDetector ? 'Vérification des formats...' : 'Absent sur ce navigateur'
+                ) +
+                makeCard(
+                    'Caméra (getUserMedia)',
+                    state.hasGetUserMedia,
+                    'Accès au flux vidéo pour scanner un QR code en temps réel.',
+                    state.hasGetUserMedia ? 'navigator.mediaDevices disponible' : 'Non disponible (HTTPS requis ?)'
+                );
+
+            if (state.hasBarcodeDetector) {
+                try {
+                    const formats = await BarcodeDetector.getSupportedFormats();
+                    const listEl = document.getElementById('barcodeFormatsList');
+                    const boxEl = document.getElementById('barcodeFormatsBox');
+                    boxEl.classList.remove('hidden');
+
+                    listEl.innerHTML = formats.map(f => {
+                        const isQr = f === 'qr_code';
+                        return `<span class="px-2.5 py-1 rounded-lg text-xs font-mono border ${
+                            isQr
+                                ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300 font-semibold'
+                                : 'bg-slate-950 border-slate-800 text-slate-400'
+                        }">${isQr ? '✓ ' : ''}${f}</span>`;
+                    }).join('');
+
+                    if (formats.includes('qr_code')) {
+                        state.barcodeDetectorInstance = new BarcodeDetector({ formats: ['qr_code'] });
+                    }
+                } catch (err) {
+                    console.error('Erreur getSupportedFormats:', err);
+                }
+            } else {
+                document.getElementById('barcodeFallbackNote').classList.remove('hidden');
+            }
+        }
+
+        // ============================================================
+        // 2. ANALYSE DE COMPRESSION & TABLEAU COMPARATIF
+        // ============================================================
+        async function computeCompression() {
+            const text = inputTextEl.value;
+            const rawBytes = new TextEncoder().encode(text);
+            inputBytesBadge.textContent = `${rawBytes.length} octets UTF-8`;
+
+            if (!state.hasCompressionStream) {
+                compressionTableBody.innerHTML = `
+                    <tr><td colspan="6" class="py-4 text-center text-rose-400">
+                        CompressionStream n'est pas supporté par ce navigateur.
+                    </td></tr>`;
+                return;
+            }
+
+            const formats = ['deflate-raw', 'deflate', 'gzip'];
+            const results = [];
+
+            for (const fmt of formats) {
+                try {
+                    const compressed = await compressNative(rawBytes, fmt);
+                    const b64 = uint8ToBase64(compressed);
+                    const ratio = rawBytes.length > 0 ? ((1 - compressed.length / rawBytes.length) * 100) : 0;
+                    results.push({
+                        format: fmt,
+                        rawSize: rawBytes.length,
+                        compressedBytes: compressed,
+                        compressedSize: compressed.length,
+                        base64String: b64,
+                        base64Size: b64.length,
+                        ratio
+                    });
+                } catch (e) {
+                    console.warn(`Format ${fmt} non supporté:`, e);
+                }
+            }
+
+            state.compressionResults = results;
+
+            // Sélection automatique du meilleur taux si non défini ou invalide
+            if (results.length > 0) {
+                const best = results.reduce((a, b) => (a.compressedSize <= b.compressedSize ? a : b));
+                if (!state.selectedFormat || !results.some(r => r.format === state.selectedFormat)) {
+                    state.selectedFormat = best.format;
+                }
+                bestAlgoBadge.textContent = `Meilleur : ${best.format} (${best.ratio.toFixed(1)}% de gain)`;
+            }
+
+            renderCompressionTable();
+            renderQRCodes();
+        }
+
+        function renderCompressionTable() {
+            compressionTableBody.innerHTML = state.compressionResults.map(res => {
+                const isSelected = res.format === state.selectedFormat;
+                const gainClass = res.ratio > 0 ? 'text-emerald-400' : 'text-amber-400';
+                return `
+                    <tr class="hover:bg-slate-800/40 transition ${isSelected ? 'bg-indigo-500/10' : ''}">
+                        <td class="py-3 px-3 font-semibold text-slate-200">${res.format}</td>
+                        <td class="py-3 px-3 text-right text-slate-400">${res.rawSize} o</td>
+                        <td class="py-3 px-3 text-right text-white font-semibold">${res.compressedSize} o</td>
+                        <td class="py-3 px-3 text-right text-sky-300">${res.base64Size} o</td>
+                        <td class="py-3 px-3 text-right ${gainClass}">${res.ratio >= 0 ? '-' : '+'}${Math.abs(res.ratio).toFixed(1)}%</td>
+                        <td class="py-3 px-3 text-center">
+                            <input type="radio" name="algoSelect" value="${res.format}" ${isSelected ? 'checked' : ''}
+                                   class="accent-indigo-500 cursor-pointer w-4 h-4">
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            compressionTableBody.querySelectorAll('input[name="algoSelect"]').forEach(radio => {
+                radio.addEventListener('change', (e) => {
+                    state.selectedFormat = e.target.value;
+                    renderCompressionTable();
+                    renderQRCodes();
+                });
+            });
+        }
+
+        // ============================================================
+        // 3. GÉNÉRATION DES QR CODES (BINAIRE BRUT VS BASE64)
+        // ============================================================
+        function renderQRCodes() {
+            const active = state.compressionResults.find(r => r.format === state.selectedFormat);
+            if (!active) return;
+
+            const levels = state.showAllLevels ? ['L', 'M', 'Q', 'H'] : ['L', 'H'];
+            const levelLabels = {
+                L: 'L (Bas • ~7%)',
+                M: 'M (Moyen • ~15%)',
+                Q: 'Q (Quart • ~25%)',
+                H: 'H (Élevé • ~30%)'
+            };
+
+            qrGrid.innerHTML = '';
+            state.qrEntries = [];
+
+            const configs = [];
+            for (const mode of ['binary', 'base64']) {
+                for (const level of levels) {
+                    configs.push({ mode, level });
+                }
+            }
+
+            configs.forEach((cfg, idx) => {
+                const isBinary = cfg.mode === 'binary';
+                const payloadData = isBinary ? uint8ToBinaryString(active.compressedBytes) : active.base64String;
+                const payloadSize = isBinary ? active.compressedSize : active.base64Size;
+                const canvasId = `qrCanvas_${idx}`;
+                const badgeId = `qrBadge_${idx}`;
+
+                const card = document.createElement('div');
+                card.className = "bg-slate-900/70 border border-slate-800 rounded-2xl p-5 flex flex-col items-center text-center shadow-lg transition hover:border-slate-700";
+
+                let qrError = null;
+                let versionNum = null;
+                let moduleCount = null;
+                let qrInstance = null;
+
+                try {
+                    // typeNumber = 0 => sélection automatique de la plus petite version possible
+                    qrInstance = qrcode(0, cfg.level);
+                    // IMPORTANT : En mode 'Byte', qrcode-generator écrit les octets 8-bit bruts (charCode & 0xFF)
+                    qrInstance.addData(payloadData, 'Byte');
+                    qrInstance.make();
+                    moduleCount = qrInstance.getModuleCount();
+                    versionNum = (moduleCount - 17) / 4;
+                } catch (err) {
+                    qrError = err.message || 'Données trop volumineuses pour cette correction.';
+                }
+
+                card.innerHTML = `
+                    <div class="w-full flex items-center justify-between gap-2 mb-3">
+                        <span class="px-2.5 py-1 rounded-lg text-xs font-semibold ${
+                            isBinary
+                                ? 'bg-purple-500/15 text-purple-300 border border-purple-500/30'
+                                : 'bg-sky-500/15 text-sky-300 border border-sky-500/30'
+                        }">
+                            ${isBinary ? 'Binaire brut (8-bit)' : 'Base64 (ASCII)'}
+                        </span>
+                        <span class="text-xs font-mono text-slate-300 bg-slate-800 px-2.5 py-1 rounded-lg border border-slate-700">
+                            ${levelLabels[cfg.level]}
+                        </span>
+                    </div>
+
+                    <div class="qr-container my-2">
+                        ${qrError
+                            ? `<div class="p-6 text-xs text-rose-600 font-medium max-w-[200px]">Erreur : ${qrError}</div>`
+                            : `<canvas id="${canvasId}"></canvas>`
+                        }
+                    </div>
+
+                    <div class="w-full mt-3 pt-3 border-t border-slate-800 grid grid-cols-3 gap-2 text-xs">
+                        <div class="bg-slate-950/70 rounded-lg p-2">
+                            <div class="text-slate-500 text-[10px] uppercase">Données</div>
+                            <div class="font-mono text-slate-200 font-medium">${payloadSize} o</div>
+                        </div>
+                        <div class="bg-slate-950/70 rounded-lg p-2">
+                            <div class="text-slate-500 text-[10px] uppercase">Version</div>
+                            <div class="font-mono text-slate-200 font-medium">${versionNum ? `V${versionNum}` : '-'}</div>
+                        </div>
+                        <div class="bg-slate-950/70 rounded-lg p-2">
+                            <div class="text-slate-500 text-[10px] uppercase">Modules</div>
+                            <div class="font-mono text-slate-200 font-medium">${moduleCount ? `${moduleCount}×${moduleCount}` : '-'}</div>
+                        </div>
+                    </div>
+
+                    <div id="${badgeId}" class="w-full mt-3 text-xs font-medium py-1.5 px-3 rounded-lg bg-slate-800/70 text-slate-400 border border-slate-700/70">
+                        Non testé nativement
+                    </div>
+                `;
+
+                qrGrid.appendChild(card);
+
+                if (qrInstance && !qrError) {
+                    const canvas = document.getElementById(canvasId);
+                    drawQRToCanvas(qrInstance, canvas, state.qrSize);
+                    state.qrEntries.push({
+                        canvas,
+                        badgeEl: document.getElementById(badgeId),
+                        mode: cfg.mode,
+                        level: cfg.level,
+                        format: active.format
+                    });
+                }
+            });
+        }
+
+        function drawQRToCanvas(qr, canvas, sizePx) {
+            const count = qr.getModuleCount();
+            // Utiliser un scale entier ou net sur canvas
+            const cellSize = Math.max(2, Math.floor(sizePx / count));
+            const exactSize = cellSize * count;
+            canvas.width = exactSize;
+            canvas.height = exactSize;
+            canvas.style.width = `${sizePx}px`;
+            canvas.style.height = `${sizePx}px`;
+
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, exactSize, exactSize);
+            ctx.fillStyle = '#000000';
+
+            for (let r = 0; r < count; r++) {
+                for (let c = 0; c < count; c++) {
+                    if (qr.isDark(r, c)) {
+                        ctx.fillRect(c * cellSize, r * cellSize, cellSize, cellSize);
+                    }
+                }
+            }
+        }
+
+        // ============================================================
+        // 4. DÉCODAGE NATIF (CANVAS, CAMÉRA, IMAGE)
+        // ============================================================
+        async function testAllCanvases() {
+            if (!state.barcodeDetectorInstance) {
+                state.qrEntries.forEach(entry => {
+                    entry.badgeEl.className = "w-full mt-3 text-xs font-medium py-1.5 px-3 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30";
+                    entry.badgeEl.textContent = "⚠️ API BarcodeDetector non supportée";
+                });
+                showToast("BarcodeDetector n'est pas disponible sur ce navigateur.");
+                return;
+            }
+
+            let successCount = 0;
+            for (const entry of state.qrEntries) {
+                try {
+                    const barcodes = await state.barcodeDetectorInstance.detect(entry.canvas);
+                    if (barcodes.length > 0) {
+                        successCount++;
+                        const result = await processDecodedBarcode(barcodes[0]);
+                        entry.badgeEl.className = "w-full mt-3 text-xs font-medium py-1.5 px-3 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30";
+                        entry.badgeEl.textContent = result.integrity
+                            ? "✅ Lu nativement • Données intactes !"
+                            : "✅ Lu nativement (vérifiez le décodage)";
+                    } else {
+                        entry.badgeEl.className = "w-full mt-3 text-xs font-medium py-1.5 px-3 rounded-lg bg-rose-500/15 text-rose-300 border border-rose-500/30";
+                        entry.badgeEl.textContent = "❌ Non lu par BarcodeDetector";
+                    }
+                } catch (err) {
+                    entry.badgeEl.className = "w-full mt-3 text-xs font-medium py-1.5 px-3 rounded-lg bg-rose-500/15 text-rose-300 border border-rose-500/30";
+                    entry.badgeEl.textContent = `❌ Erreur : ${err.message}`;
+                }
+            }
+            showToast(`Test terminé : ${successCount}/${state.qrEntries.length} QR codes lus nativement.`);
+        }
+
+        /** Analyse un résultat de BarcodeDetector, tente Base64 puis Binaire brut + décompression */
+        async function processDecodedBarcode(barcode) {
+            const rawStr = barcode.rawValue || '';
+            const statusBadge = document.getElementById('scanStatusBadge');
+            const textOutput = document.getElementById('decodedTextOutput');
+            const rawOutput = document.getElementById('decodedRawOutput');
+            const metaMethod = document.getElementById('decodedMetaMethod');
+            const metaIntegrity = document.getElementById('decodedMetaIntegrity');
+
+            const expectedText = inputTextEl.value;
+            let decodedInfo = { ok: false, method: 'Inconnue', text: rawStr, integrity: false };
+
+            // 1) Tentative en tant que Base64 compressé
+            if (/^[A-Za-z0-9+/]+={0,2}$/.test(rawStr) && rawStr.length % 4 === 0) {
+                try {
+                    const bytes = base64ToUint8(rawStr);
+                    const dec = await tryAutoDecompress(bytes);
+                    if (dec.ok) {
+                        decodedInfo = {
+                            ok: true,
+                            method: `Base64 + ${dec.format}`,
+                            text: dec.text,
+                            integrity: dec.text === expectedText
+                        };
+                        rawOutput.textContent = `[Base64, ${rawStr.length} car.] ${rawStr.slice(0, 120)}${rawStr.length > 120 ? '...' : ''}`;
+                    }
+                } catch (e) {}
+            }
+
+            // 2) Tentative en tant que Binaire brut 8-bit compressé
+            if (!decodedInfo.ok) {
+                const rawBytes = new Uint8Array(rawStr.length);
+                for (let i = 0; i < rawStr.length; i++) {
+                    rawBytes[i] = rawStr.charCodeAt(i) & 0xFF;
+                }
+                const dec = await tryAutoDecompress(rawBytes);
+                if (dec.ok) {
+                    decodedInfo = {
+                        ok: true,
+                        method: `Binaire brut + ${dec.format}`,
+                        text: dec.text,
+                        integrity: dec.text === expectedText
+                    };
+                }
+                rawOutput.textContent = `[Hex, ${rawBytes.length} octets] ${bytesToHex(rawBytes, 80)}`;
+            }
+
+            // Mise à jour de l'UI
+            if (decodedInfo.ok) {
+                statusBadge.className = "text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30";
+                statusBadge.textContent = "Décompressé !";
+                textOutput.textContent = decodedInfo.text;
+            } else {
+                statusBadge.className = "text-xs font-medium px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30";
+                statusBadge.textContent = "Lu (brut)";
+                textOutput.textContent = rawStr || "(contenu binaire non UTF-8)";
+            }
+
+            metaMethod.textContent = decodedInfo.method;
+            if (decodedInfo.integrity) {
+                metaIntegrity.className = "mt-1 p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-xs font-mono text-emerald-300";
+                metaIntegrity.textContent = "✅ 100% identique au texte source";
+            } else if (decodedInfo.ok) {
+                metaIntegrity.className = "mt-1 p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-xs font-mono text-amber-300";
+                metaIntegrity.textContent = "⚠️ Différent du texte source actuel";
+            } else {
+                metaIntegrity.className = "mt-1 p-2.5 rounded-lg bg-slate-950 border border-slate-800 text-xs font-mono text-slate-400";
+                metaIntegrity.textContent = "Non vérifié";
+            }
+
+            return decodedInfo;
+        }
+
+        // Caméra temps réel
+        async function populateCameras() {
+            if (!state.hasGetUserMedia) return;
+            try {
+                const devices = await navigator.mediaDevices.enumerateDevices();
+                const videoDevices = devices.filter(d => d.kind === 'videoinput');
+                const select = document.getElementById('cameraSelect');
+                if (videoDevices.length > 1) {
+                    document.getElementById('cameraSelectWrapper').classList.remove('hidden');
+                    select.innerHTML = videoDevices.map((d, i) =>
+                        `<option value="${d.deviceId}">${d.label || `Caméra ${i + 1}`}</option>`
+                    ).join('');
+                }
+            } catch (e) {}
+        }
+
+        async function startCamera() {
+            if (!state.hasGetUserMedia) {
+                showToast("getUserMedia n'est pas disponible sur ce navigateur.");
+                return;
+            }
+            if (!state.barcodeDetectorInstance) {
+                showToast("BarcodeDetector n'est pas supporté sur ce navigateur.");
+                return;
+            }
+
+            stopCamera();
+            const deviceId = document.getElementById('cameraSelect').value;
+            const constraints = {
+                video: deviceId
+                    ? { deviceId: { exact: deviceId } }
+                    : { facingMode: 'environment' }
+            };
+
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia(constraints);
+                state.cameraStream = stream;
+                const video = document.getElementById('cameraVideo');
+                video.srcObject = stream;
+                await video.play();
+
+                video.classList.remove('hidden');
+                document.getElementById('cameraPlaceholder').classList.add('hidden');
+                document.getElementById('scanOverlay').classList.remove('hidden');
+                document.getElementById('btnStartCamera').classList.add('hidden');
+                document.getElementById('btnStopCamera').classList.remove('hidden');
+
+                populateCameras();
+                scanCameraLoop();
+            } catch (err) {
+                showToast(`Impossible d'accéder à la caméra : ${err.message}`);
+            }
+        }
+
+        function stopCamera() {
+            if (state.scanLoopId) {
+                cancelAnimationFrame(state.scanLoopId);
+                state.scanLoopId = null;
+            }
+            if (state.cameraStream) {
+                state.cameraStream.getTracks().forEach(t => t.stop());
+                state.cameraStream = null;
+            }
+            const video = document.getElementById('cameraVideo');
+            video.classList.add('hidden');
+            video.srcObject = null;
+            document.getElementById('cameraPlaceholder').classList.remove('hidden');
+            document.getElementById('scanOverlay').classList.add('hidden');
+            document.getElementById('btnStartCamera').classList.remove('hidden');
+            document.getElementById('btnStopCamera').classList.add('hidden');
+        }
+
+        async function scanCameraLoop() {
+            const video = document.getElementById('cameraVideo');
+            if (!state.cameraStream || video.readyState < 2) {
+                state.scanLoopId = requestAnimationFrame(scanCameraLoop);
+                return;
+            }
+            try {
+                const barcodes = await state.barcodeDetectorInstance.detect(video);
+                if (barcodes.length > 0) {
+                    await processDecodedBarcode(barcodes[0]);
+                    showToast("QR Code détecté via la caméra !");
+                }
+            } catch (e) {}
+            state.scanLoopId = requestAnimationFrame(scanCameraLoop);
+        }
+
+        // Import d'image
+        async function handleImageUpload(e) {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            if (!state.barcodeDetectorInstance) {
+                showToast("BarcodeDetector n'est pas supporté sur ce navigateur.");
+                return;
+            }
+            try {
+                const bitmap = await createImageBitmap(file);
+                const barcodes = await state.barcodeDetectorInstance.detect(bitmap);
+                if (barcodes.length > 0) {
+                    await processDecodedBarcode(barcodes[0]);
+                    showToast("QR Code lu depuis l'image importée !");
+                } else {
+                    showToast("Aucun QR Code détecté dans cette image.");
+                }
+            } catch (err) {
+                showToast(`Erreur lecture image : ${err.message}`);
+            }
+            e.target.value = '';
+        }
+
+        // ============================================================
+        // ÉVÉNEMENTS & INITIALISATION
+        // ============================================================
+        document.getElementById('btnResetText').addEventListener('click', () => {
+            inputTextEl.value = DEFAULT_LOREM;
+            computeCompression();
+        });
+
+        document.getElementById('btnRecompress').addEventListener('click', computeCompression);
+
+        let debounceTimer;
+        inputTextEl.addEventListener('input', () => {
+            clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(computeCompression, 350);
+        });
+
+        qrSizeSlider.addEventListener('input', (e) => {
+            state.qrSize = parseInt(e.target.value, 10);
+            qrSizeValue.textContent = `${state.qrSize}px`;
+            state.qrEntries.forEach(entry => {
+                entry.canvas.style.width = `${state.qrSize}px`;
+                entry.canvas.style.height = `${state.qrSize}px`;
+            });
+        });
+
+        btnToggleAllLevels.addEventListener('click', () => {
+            state.showAllLevels = !state.showAllLevels;
+            btnToggleAllLevels.textContent = state.showAllLevels
+                ? 'Afficher L et H uniquement'
+                : 'Afficher tous les niveaux (L, M, Q, H)';
+            renderQRCodes();
+        });
+
+        document.getElementById('btnTestCanvasAll').addEventListener('click', testAllCanvases);
+        document.getElementById('btnStartCamera').addEventListener('click', startCamera);
+        document.getElementById('btnStopCamera').addEventListener('click', stopCamera);
+        document.getElementById('cameraSelect').addEventListener('change', () => {
+            if (state.cameraStream) startCamera();
+        });
+        document.getElementById('fileInput').addEventListener('change', handleImageUpload);
+
+        // Démarrage
+        window.addEventListener('DOMContentLoaded', async () => {
+            inputTextEl.value = DEFAULT_LOREM;
+            await runDiagnostics();
+            await computeCompression();
+        });
+    </script>
+</body>
+</html>
