@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>WebRTC P2P Chat — Signalisation Manuelle + TURN + QR Code &amp; Scan</title>
+  <title>WebRTC P2P Chat — Signalisation Manuelle + TURN + QR Compressé / Multi-Part</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -20,11 +20,7 @@
       --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -34,13 +30,7 @@
       padding: 1.5rem;
     }
 
-    .container {
-      max-width: 1120px;
-      margin: 0 auto;
-      display: flex;
-      flex-direction: column;
-      gap: 1.5rem;
-    }
+    .container { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 1.5rem; }
 
     header {
       border-bottom: 1px solid var(--border);
@@ -52,27 +42,11 @@
       gap: 1rem;
     }
 
-    header h1 {
-      font-size: 1.4rem;
-      font-weight: 700;
-    }
+    header h1 { font-size: 1.4rem; font-weight: 700; }
+    header p { font-size: 0.875rem; color: var(--text-muted); }
 
-    header p {
-      font-size: 0.875rem;
-      color: var(--text-muted);
-    }
-
-    .grid-2 {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-      gap: 1.5rem;
-    }
-
-    .grid-turn {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 0.75rem;
-    }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.5rem; }
+    .grid-turn { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.75rem; }
 
     .card {
       background-color: var(--surface);
@@ -84,44 +58,16 @@
       gap: 1rem;
     }
 
-    .card h2 {
-      font-size: 1.1rem;
-      font-weight: 600;
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      flex-wrap: wrap;
-    }
+    .card h2 { font-size: 1.1rem; font-weight: 600; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
 
-    .badge {
-      font-size: 0.75rem;
-      padding: 0.15rem 0.5rem;
-      border-radius: 9999px;
-      font-weight: 600;
-      background: var(--border);
-      color: var(--text);
-    }
-
+    .badge { font-size: 0.75rem; padding: 0.15rem 0.5rem; border-radius: 9999px; font-weight: 600; background: var(--border); color: var(--text); }
     .badge.ok { background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid #059669; }
     .badge.warn { background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid #d97706; }
     .badge.err { background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid #dc2626; }
 
-    .field-group {
-      display: flex;
-      flex-direction: column;
-      gap: 0.4rem;
-    }
-
-    label {
-      font-size: 0.85rem;
-      color: var(--text-muted);
-      font-weight: 500;
-    }
-
-    .hint {
-      font-size: 0.78rem;
-      color: var(--text-muted);
-    }
+    .field-group { display: flex; flex-direction: column; gap: 0.4rem; }
+    label { font-size: 0.85rem; color: var(--text-muted); font-weight: 500; }
+    .hint { font-size: 0.78rem; color: var(--text-muted); }
 
     textarea, input[type="text"], input[type="password"], input[type="number"], select {
       width: 100%;
@@ -135,22 +81,10 @@
       resize: vertical;
     }
 
-    textarea:focus, input:focus, select:focus {
-      outline: none;
-      border-color: var(--primary);
-    }
+    textarea:focus, input:focus, select:focus { outline: none; border-color: var(--primary); }
+    textarea[readonly] { color: #93c5fd; background-color: #0b1120; }
 
-    textarea[readonly] {
-      color: #93c5fd;
-      background-color: #0b1120;
-    }
-
-    .btn-row {
-      display: flex;
-      gap: 0.5rem;
-      flex-wrap: wrap;
-      align-items: center;
-    }
+    .btn-row { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
 
     button {
       background-color: var(--primary);
@@ -164,25 +98,11 @@
       transition: background-color 0.15s;
     }
 
-    button:hover:not(:disabled) {
-      background-color: var(--primary-hover);
-    }
+    button:hover:not(:disabled) { background-color: var(--primary-hover); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.secondary { background-color: var(--surface-hover); color: var(--text); }
+    button.secondary:hover:not(:disabled) { background-color: #475569; }
 
-    button:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-    }
-
-    button.secondary {
-      background-color: var(--surface-hover);
-      color: var(--text);
-    }
-
-    button.secondary:hover:not(:disabled) {
-      background-color: #475569;
-    }
-
-    /* Modales (QR Export & QR Scan) */
     .modal {
       position: fixed;
       inset: 0;
@@ -193,16 +113,13 @@
       padding: 1rem;
       z-index: 50;
     }
-
-    .modal.open {
-      display: flex;
-    }
+    .modal.open { display: flex; }
 
     .modal-dialog {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 0.75rem;
-      max-width: 480px;
+      max-width: 500px;
       width: 100%;
       padding: 1.25rem;
       display: flex;
@@ -211,13 +128,7 @@
       align-items: center;
     }
 
-    .modal-header {
-      width: 100%;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 0.5rem;
-    }
+    .modal-header { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
 
     .qr-canvas-wrap {
       background: #ffffff;
@@ -243,13 +154,7 @@
       justify-content: center;
     }
 
-    #scan-video {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-
+    #scan-video { width: 100%; height: 100%; object-fit: cover; display: block; }
     .scan-frame {
       position: absolute;
       width: 62%;
@@ -260,22 +165,10 @@
       pointer-events: none;
     }
 
-    .modal-meta {
-      width: 100%;
-      font-size: 0.8rem;
-      color: var(--text-muted);
-      text-align: center;
-      word-break: break-word;
-    }
+    .modal-meta { width: 100%; font-size: 0.8rem; color: var(--text-muted); text-align: center; word-break: break-word; }
 
-    /* Chat Area */
-    #chat-section {
-      display: none;
-    }
-
-    #chat-section.active {
-      display: flex;
-    }
+    #chat-section { display: none; }
+    #chat-section.active { display: flex; }
 
     #messages {
       height: 260px;
@@ -289,71 +182,19 @@
       gap: 0.6rem;
     }
 
-    .msg {
-      max-width: 75%;
-      padding: 0.5rem 0.85rem;
-      border-radius: 0.75rem;
-      font-size: 0.9rem;
-      word-break: break-word;
-    }
+    .msg { max-width: 75%; padding: 0.5rem 0.85rem; border-radius: 0.75rem; font-size: 0.9rem; word-break: break-word; }
+    .msg.local { align-self: flex-end; background-color: var(--primary); color: white; border-bottom-right-radius: 0.15rem; }
+    .msg.remote { align-self: flex-start; background-color: var(--surface-hover); color: var(--text); border-bottom-left-radius: 0.15rem; }
+    .msg-meta { font-size: 0.7rem; opacity: 0.75; margin-top: 0.2rem; text-align: right; }
+    .chat-input-row { display: flex; gap: 0.5rem; }
 
-    .msg.local {
-      align-self: flex-end;
-      background-color: var(--primary);
-      color: white;
-      border-bottom-right-radius: 0.15rem;
-    }
-
-    .msg.remote {
-      align-self: flex-start;
-      background-color: var(--surface-hover);
-      color: var(--text);
-      border-bottom-left-radius: 0.15rem;
-    }
-
-    .msg-meta {
-      font-size: 0.7rem;
-      opacity: 0.75;
-      margin-top: 0.2rem;
-      text-align: right;
-    }
-
-    .chat-input-row {
-      display: flex;
-      gap: 0.5rem;
-    }
-
-    /* Debug Panel */
-    .stats-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
-      gap: 0.75rem;
-    }
-
-    .stat-box {
-      background-color: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 0.5rem;
-      padding: 0.65rem 0.85rem;
-    }
-
-    .stat-label {
-      font-size: 0.75rem;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.03em;
-    }
-
-    .stat-value {
-      font-family: var(--mono);
-      font-size: 0.88rem;
-      font-weight: 600;
-      margin-top: 0.2rem;
-      word-break: break-all;
-    }
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 0.75rem; }
+    .stat-box { background-color: var(--bg); border: 1px solid var(--border); border-radius: 0.5rem; padding: 0.65rem 0.85rem; }
+    .stat-label { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.03em; }
+    .stat-value { font-family: var(--mono); font-size: 0.88rem; font-weight: 600; margin-top: 0.2rem; word-break: break-all; }
 
     #log-container {
-      height: 240px;
+      height: 220px;
       overflow-y: auto;
       background-color: #020617;
       border: 1px solid var(--border);
@@ -366,12 +207,7 @@
       gap: 0.25rem;
     }
 
-    .log-entry {
-      line-height: 1.4;
-      border-bottom: 1px solid rgba(51, 65, 85, 0.35);
-      padding-bottom: 0.15rem;
-    }
-
+    .log-entry { line-height: 1.4; border-bottom: 1px solid rgba(51, 65, 85, 0.35); padding-bottom: 0.15rem; }
     .log-time { color: #64748b; margin-right: 0.4rem; }
     .log-info { color: #e2e8f0; }
     .log-ice  { color: #38bdf8; }
@@ -385,34 +221,33 @@
   <div class="container">
     <header>
       <div>
-        <h1>WebRTC P2P Chat (Signalisation Manuelle + TURN + QR Code &amp; Scan)</h1>
-        <p>STUN/TURN configurable, diagnostic ICE, export QR Code et scan caméra (BarcodeDetector + repli image).</p>
+        <h1>WebRTC P2P Chat (TURN + QR Compressé &amp; Multi-Part)</h1>
+        <p>Compression deflate-raw native, densité QR jusqu'à v25 (ECC-L) et découpage automatique en fragments <code>k/N</code>.</p>
       </div>
       <div class="btn-row">
         <button id="btn-reset" class="secondary" type="button">Réinitialiser la session</button>
       </div>
     </header>
 
-    <!-- 0. Configuration STUN / TURN & ICE -->
+    <!-- 0. Configuration ICE / TURN -->
     <section class="card" aria-labelledby="title-turn">
       <h2 id="title-turn">Configuration ICE / TURN <span id="turn-status-badge" class="badge">STUN uniquement</span></h2>
-
       <div class="grid-turn">
         <div class="field-group">
-          <label for="turn-host">Hôte TURN (domaine ou IP)</label>
+          <label for="turn-host">Hôte TURN</label>
           <input id="turn-host" type="text" placeholder="ex: turn.exemple.fr">
         </div>
         <div class="field-group">
           <label for="turn-port">Port TURN</label>
-          <input id="turn-port" type="number" min="1" max="65535" value="3478" placeholder="3478 ou 443">
+          <input id="turn-port" type="number" min="1" max="65535" value="3478">
         </div>
         <div class="field-group">
-          <label for="turn-transports">Transports TURN à activer</label>
+          <label for="turn-transports">Transports TURN</label>
           <select id="turn-transports">
             <option value="all" selected>UDP + TCP + TLS (turns:443)</option>
-            <option value="udp">UDP uniquement (turn:port?transport=udp)</option>
-            <option value="tcp">TCP uniquement (turn:port?transport=tcp)</option>
-            <option value="tls">TLS uniquement (turns:port?transport=tcp)</option>
+            <option value="udp">UDP uniquement</option>
+            <option value="tcp">TCP uniquement</option>
+            <option value="tls">TLS uniquement</option>
           </select>
         </div>
         <div class="field-group">
@@ -420,50 +255,45 @@
           <input id="ice-timeout" type="number" min="1000" max="30000" step="500" value="8000">
         </div>
       </div>
-
       <div class="grid-turn">
         <div class="field-group">
           <label for="turn-username">Nom d'utilisateur TURN</label>
-          <input id="turn-username" type="text" placeholder="optionnel si pas de TURN">
+          <input id="turn-username" type="text" placeholder="optionnel">
         </div>
         <div class="field-group">
           <label for="turn-credential">Mot de passe / secret TURN</label>
-          <input id="turn-credential" type="password" placeholder="optionnel si pas de TURN">
+          <input id="turn-credential" type="password" placeholder="optionnel">
         </div>
         <div class="field-group">
           <label for="ice-transport-policy">Politique ICE</label>
           <select id="ice-transport-policy">
             <option value="all" selected>all (host + srflx + relay)</option>
-            <option value="relay">relay (forcer TURN uniquement)</option>
+            <option value="relay">relay (forcer TURN)</option>
           </select>
         </div>
       </div>
-
       <div class="btn-row">
         <button id="btn-apply-config" class="secondary" type="button">Enregistrer la config ICE</button>
         <span id="config-summary" class="hint">STUN Google actif • Timeout 8000 ms</span>
       </div>
     </section>
 
-    <!-- 1. Zone de connexion en 2 colonnes -->
+    <!-- 1. Zone de connexion -->
     <div class="grid-2">
-      <!-- Utilisateur 1 (Initiateur) -->
       <section class="card" aria-labelledby="title-offer">
         <h2 id="title-offer">1. Utilisateur 1 (Initiateur) <span class="badge">Offre</span></h2>
-
         <div class="field-group">
           <div class="btn-row">
             <button id="btn-create-offer" type="button">Générer l'offre Base64</button>
-            <button id="btn-copy-offer" class="secondary" type="button" disabled>Copier l'offre</button>
-            <button id="btn-qr-offer" class="secondary" type="button" disabled>QR Code Offre</button>
+            <button id="btn-copy-offer" class="secondary" type="button" disabled>Copier</button>
+            <button id="btn-qr-offer" class="secondary" type="button" disabled>QR Offre</button>
           </div>
-          <label for="offer-output">Offre SDP encodée (à envoyer à l'invité) :</label>
+          <label for="offer-output">Offre SDP encodée :</label>
           <textarea id="offer-output" rows="3" readonly placeholder="Cliquez sur « Générer l'offre Base64 »..."></textarea>
         </div>
-
         <div class="field-group">
-          <label for="answer-input">Réponse SDP Base64 reçue de l'invité :</label>
-          <textarea id="answer-input" rows="3" placeholder="Collez ou scannez ici la réponse Base64 de l'Utilisateur 2..."></textarea>
+          <label for="answer-input">Réponse SDP Base64 reçue :</label>
+          <textarea id="answer-input" rows="3" placeholder="Collez ou scannez la réponse..."></textarea>
           <div class="btn-row">
             <button id="btn-set-answer" type="button" disabled>Valider la réponse</button>
             <button id="btn-scan-answer" class="secondary" type="button">Scanner QR Réponse</button>
@@ -471,29 +301,26 @@
         </div>
       </section>
 
-      <!-- Utilisateur 2 (Invité) -->
       <section class="card" aria-labelledby="title-answer">
         <h2 id="title-answer">2. Utilisateur 2 (Invité) <span class="badge">Réponse</span></h2>
-
         <div class="field-group">
-          <label for="offer-input">Offre SDP Base64 reçue de l'initiateur :</label>
-          <textarea id="offer-input" rows="3" placeholder="Collez ou scannez ici l'offre Base64 de l'Utilisateur 1..."></textarea>
+          <label for="offer-input">Offre SDP Base64 reçue :</label>
+          <textarea id="offer-input" rows="3" placeholder="Collez ou scannez l'offre..."></textarea>
           <div class="btn-row">
             <button id="btn-scan-offer" class="secondary" type="button">Scanner QR Offre</button>
             <button id="btn-create-answer" type="button">Générer la réponse Base64</button>
-            <button id="btn-copy-answer" class="secondary" type="button" disabled>Copier la réponse</button>
-            <button id="btn-qr-answer" class="secondary" type="button" disabled>QR Code Réponse</button>
+            <button id="btn-copy-answer" class="secondary" type="button" disabled>Copier</button>
+            <button id="btn-qr-answer" class="secondary" type="button" disabled>QR Réponse</button>
           </div>
         </div>
-
         <div class="field-group">
-          <label for="answer-output">Réponse SDP encodée (à renvoyer à l'initiateur) :</label>
-          <textarea id="answer-output" rows="3" readonly placeholder="La réponse apparaîtra ici après la collecte ICE..."></textarea>
+          <label for="answer-output">Réponse SDP encodée :</label>
+          <textarea id="answer-output" rows="3" readonly placeholder="La réponse apparaîtra ici..."></textarea>
         </div>
       </section>
     </div>
 
-    <!-- 2. Zone de messagerie directe -->
+    <!-- 2. Messagerie -->
     <section id="chat-section" class="card" aria-labelledby="title-chat">
       <h2 id="title-chat">Messagerie P2P Directe <span class="badge ok">Canal ouvert</span></h2>
       <div id="messages" aria-live="polite"></div>
@@ -503,44 +330,27 @@
       </div>
     </section>
 
-    <!-- 3. Panneau de débogage réseau en temps réel -->
+    <!-- 3. Débogage -->
     <section class="card" aria-labelledby="title-debug">
       <h2 id="title-debug">Panneau de débogage réseau en temps réel</h2>
-
       <div class="stats-grid">
-        <div class="stat-box">
-          <div class="stat-label">iceConnectionState</div>
-          <div id="stat-ice-state" class="stat-value">new</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-label">connectionState</div>
-          <div id="stat-conn-state" class="stat-value">new</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-label">Protocole actif</div>
-          <div id="stat-protocol" class="stat-value">—</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-label">Route ICE (local → remote)</div>
-          <div id="stat-route" class="stat-value">—</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-label">Latence (RTT)</div>
-          <div id="stat-rtt" class="stat-value">—</div>
-        </div>
+        <div class="stat-box"><div class="stat-label">iceConnectionState</div><div id="stat-ice-state" class="stat-value">new</div></div>
+        <div class="stat-box"><div class="stat-label">connectionState</div><div id="stat-conn-state" class="stat-value">new</div></div>
+        <div class="stat-box"><div class="stat-label">Protocole actif</div><div id="stat-protocol" class="stat-value">—</div></div>
+        <div class="stat-box"><div class="stat-label">Route ICE</div><div id="stat-route" class="stat-value">—</div></div>
+        <div class="stat-box"><div class="stat-label">Latence (RTT)</div><div id="stat-rtt" class="stat-value">—</div></div>
       </div>
-
       <div class="field-group">
         <div style="display:flex; justify-content:space-between; align-items:center;">
-          <label for="log-container">Journal ICE, paires &amp; événements WebRTC :</label>
-          <button id="btn-clear-logs" class="secondary" type="button" style="padding:0.25rem 0.6rem; font-size:0.75rem;">Effacer les logs</button>
+          <label for="log-container">Journal ICE, paires &amp; événements :</label>
+          <button id="btn-clear-logs" class="secondary" type="button" style="padding:0.25rem 0.6rem; font-size:0.75rem;">Effacer</button>
         </div>
         <div id="log-container" role="log"></div>
       </div>
     </section>
   </div>
 
-  <!-- Modale QR Code (Export) -->
+  <!-- Modale QR Export (avec pagination multi-part) -->
   <div id="qr-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="qr-title">
     <div class="modal-dialog">
       <div class="modal-header">
@@ -548,16 +358,19 @@
         <button id="btn-qr-close" class="secondary" type="button" style="padding:0.35rem 0.7rem;">Fermer</button>
       </div>
       <div class="qr-canvas-wrap">
-        <canvas id="qr-canvas" width="280" height="280"></canvas>
+        <canvas id="qr-canvas" width="320" height="320"></canvas>
       </div>
       <div id="qr-meta" class="modal-meta"></div>
       <div class="btn-row">
-        <button id="btn-qr-download" class="secondary" type="button">Télécharger PNG</button>
+        <button id="btn-qr-prev" class="secondary" type="button">◀ Précédent</button>
+        <span id="qr-page-label" class="hint">1 / 1</span>
+        <button id="btn-qr-next" class="secondary" type="button">Suivant ▶</button>
+        <button id="btn-qr-download" class="secondary" type="button">PNG</button>
       </div>
     </div>
   </div>
 
-  <!-- Modale Scan QR (Caméra + Repli image) -->
+  <!-- Modale Scan QR (avec réassemblage multi-part) -->
   <div id="scan-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="scan-title">
     <div class="modal-dialog">
       <div class="modal-header">
@@ -568,7 +381,7 @@
         <video id="scan-video" playsinline muted></video>
         <div class="scan-frame" aria-hidden="true"></div>
       </div>
-      <div id="scan-status" class="modal-meta">Initialisation de la caméra...</div>
+      <div id="scan-status" class="modal-meta">Initialisation...</div>
       <div class="btn-row">
         <label class="secondary" style="padding:0.5rem 0.9rem; border-radius:0.5rem; cursor:pointer; color:var(--text);">
           Importer une image QR (repli)
@@ -583,7 +396,43 @@
       "use strict";
 
       /**
-       * Générateur QR Code local sans dépendance externe (Mode Byte, ECC L, versions 1..13).
+       * Compression / décompression compacte du SDP (deflate-raw natif + repli texte compact).
+       * Produit un payload compact (préfixe "Z:" pour deflate-raw en base64url, ou "R:" en repli).
+       */
+      async function compressSdpPayload(base64Sdp) {
+        const cleaned = base64Sdp.trim();
+        if (typeof CompressionStream === "function") {
+          try {
+            const bytes = new TextEncoder().encode(cleaned);
+            const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream("deflate-raw"));
+            const compressed = new Uint8Array(await new Response(stream).arrayBuffer());
+            let bin = "";
+            for (let i = 0; i < compressed.length; i++) bin += String.fromCharCode(compressed[i]);
+            const b64url = btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+            const candidate = "Z:" + b64url;
+            if (candidate.length < cleaned.length) return candidate;
+          } catch {}
+        }
+        return "R:" + cleaned;
+      }
+
+      async function decompressSdpPayload(payload) {
+        const str = String(payload || "").trim();
+        if (str.startsWith("Z:") && typeof DecompressionStream === "function") {
+          const b64 = str.slice(2).replace(/-/g, "+").replace(/_/g, "/");
+          const pad = b64.length % 4 === 0 ? "" : "=".repeat(4 - (b64.length % 4));
+          const bin = atob(b64 + pad);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+          return new TextDecoder().decode(await new Response(stream).arrayBuffer());
+        }
+        if (str.startsWith("R:")) return str.slice(2);
+        return str;
+      }
+
+      /**
+       * Générateur QR Code étendu (versions 1..25 en mode Byte ECC-L, jusqu'à ~1 273 octets).
        */
       const QRCodeGenerator = (() => {
         const EXP = new Uint8Array(512);
@@ -597,11 +446,9 @@
         }
         for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
 
-        function gfMul(a, b) {
-          return a === 0 || b === 0 ? 0 : EXP[(LOG[a] + LOG[b]) % 255];
-        }
+        const gfMul = (a, b) => (a === 0 || b === 0 ? 0 : EXP[(LOG[a] + LOG[b]) % 255]);
 
-        function rsGeneratorPoly(ecLen) {
+        function rsEncode(data, ecLen) {
           let poly = [1];
           for (let i = 0; i < ecLen; i++) {
             const next = new Array(poly.length + 1).fill(0);
@@ -612,26 +459,32 @@
             }
             poly = next;
           }
-          return poly;
-        }
-
-        function rsEncode(data, ecLen) {
-          const gen = rsGeneratorPoly(ecLen);
           const msg = new Uint8Array(data.length + ecLen);
           msg.set(data);
           for (let i = 0; i < data.length; i++) {
             const coef = msg[i];
             if (coef !== 0) {
-              for (let j = 0; j < gen.length; j++) {
-                msg[i + j] ^= gfMul(gen[j], coef);
-              }
+              for (let j = 0; j < poly.length; j++) msg[i + j] ^= gfMul(poly[j], coef);
             }
           }
           return msg.slice(data.length);
         }
 
-        const VERSION_CAPACITY_L = [0, 17, 32, 53, 78, 106, 134, 154, 192, 230, 271, 321, 367, 425];
-        const EC_CODEWORDS_L = [0, 7, 10, 15, 20, 26, 18, 20, 24, 30, 18, 20, 24, 26];
+        // [dataCodewords, ecPerBlock, blocks] pour ECC-L (versions 1..25)
+        const SPEC_L = [
+          null,
+          [19, 7, 1], [34, 10, 1], [55, 15, 1], [80, 20, 1], [108, 26, 1],
+          [136, 18, 2], [156, 20, 2], [194, 24, 2], [232, 30, 2], [274, 18, 4],
+          [324, 20, 4], [370, 24, 4], [428, 26, 4], [461, 30, 4], [523, 22, 6],
+          [589, 24, 6], [647, 28, 6], [721, 30, 6], [795, 28, 7], [861, 28, 8],
+          [932, 28, 8], [1006, 30, 8], [1094, 30, 9], [1174, 30, 9], [1276, 26, 10]
+        ];
+
+        function byteCapacity(version) {
+          const total = SPEC_L[version][0];
+          const overhead = version < 10 ? 2 : 3; // 4 bits mode + 8/16 bits len
+          return total - overhead;
+        }
 
         function getAlignmentCenters(version) {
           if (version === 1) return [];
@@ -639,33 +492,26 @@
           const size = version * 4 + 17;
           const step = version === 32 ? 26 : Math.ceil((size - 13) / (intervals - 1) / 2) * 2;
           const coords = [6];
-          for (let i = intervals - 1; i >= 1; i--) {
-            coords.unshift(size - 7 - (intervals - 1 - i) * step);
-          }
+          for (let i = intervals - 1; i >= 1; i--) coords.unshift(size - 7 - (intervals - 1 - i) * step);
           return coords;
         }
 
         function buildMatrix(bytes) {
-          const len = bytes.length;
           let version = 0;
-          for (let v = 1; v < VERSION_CAPACITY_L.length; v++) {
-            if (len <= VERSION_CAPACITY_L[v]) {
-              version = v;
-              break;
-            }
+          for (let v = 1; v <= 25; v++) {
+            if (bytes.length <= byteCapacity(v)) { version = v; break; }
           }
-          if (!version) {
-            throw new Error(`Payload trop volumineux pour un QR Code unique (${len} octets, max ~425 en v13).`);
-          }
+          if (!version) throw new Error(`Fragment trop long (${bytes.length} octets).`);
 
+          const [totalData, ecLen, blocks] = SPEC_L[version];
           const size = version * 4 + 17;
           const matrix = Array.from({ length: size }, () => new Int8Array(size));
           const reserved = Array.from({ length: size }, () => new Uint8Array(size));
 
-          const setModule = (r, c, dark, isReserved = true) => {
+          const setMod = (r, c, dark) => {
             if (r < 0 || c < 0 || r >= size || c >= size) return;
             matrix[r][c] = dark ? 1 : -1;
-            if (isReserved) reserved[r][c] = 1;
+            reserved[r][c] = 1;
           };
 
           const drawFinder = (r0, c0) => {
@@ -673,10 +519,9 @@
               for (let c = -1; c <= 7; c++) {
                 const rr = r0 + r, cc = c0 + c;
                 if (rr < 0 || cc < 0 || rr >= size || cc >= size) continue;
-                const onBorder = r === 0 || r === 6 || c === 0 || c === 6;
-                const inCenter = r >= 2 && r <= 4 && c >= 2 && c <= 4;
                 const isFinder = r >= 0 && r <= 6 && c >= 0 && c <= 6;
-                setModule(rr, cc, isFinder && (onBorder || inCenter), true);
+                const dark = isFinder && (r === 0 || r === 6 || c === 0 || c === 6 || (r >= 2 && r <= 4 && c >= 2 && c <= 4));
+                setMod(rr, cc, dark);
               }
             }
           };
@@ -691,63 +536,70 @@
               if ((r === 6 && c === 6) || (r === 6 && c === size - 7) || (r === size - 7 && c === 6)) continue;
               for (let dr = -2; dr <= 2; dr++) {
                 for (let dc = -2; dc <= 2; dc++) {
-                  const dark = Math.max(Math.abs(dr), Math.abs(dc)) !== 1;
-                  setModule(r + dr, c + dc, dark, true);
+                  setMod(r + dr, c + dc, Math.max(Math.abs(dr), Math.abs(dc)) !== 1);
                 }
               }
             }
           }
 
           for (let i = 8; i < size - 8; i++) {
-            const dark = i % 2 === 0;
-            if (!reserved[6][i]) setModule(6, i, dark, true);
-            if (!reserved[i][6]) setModule(i, 6, dark, true);
+            if (!reserved[6][i]) setMod(6, i, i % 2 === 0);
+            if (!reserved[i][6]) setMod(i, 6, i % 2 === 0);
           }
-
-          setModule(size - 8, 8, true, true);
+          setMod(size - 8, 8, true);
 
           const bits = [];
-          const pushBits = (val, count) => {
-            for (let i = count - 1; i >= 0; i--) bits.push((val >>> i) & 1);
-          };
-          const countBits = version < 10 ? 8 : 16;
+          const pushBits = (val, count) => { for (let i = count - 1; i >= 0; i--) bits.push((val >>> i) & 1); };
           pushBits(0b0100, 4);
-          pushBits(len, countBits);
+          pushBits(bytes.length, version < 10 ? 8 : 16);
           for (const b of bytes) pushBits(b, 8);
-
-          const totalDataCodewords = VERSION_CAPACITY_L[version];
-          const totalBits = totalDataCodewords * 8;
-          const termLen = Math.min(4, totalBits - bits.length);
-          pushBits(0, termLen);
+          const term = Math.min(4, totalData * 8 - bits.length);
+          pushBits(0, term);
           while (bits.length % 8 !== 0) bits.push(0);
 
-          const dataCodewords = new Uint8Array(totalDataCodewords);
+          const dataCw = new Uint8Array(totalData);
           for (let i = 0; i < bits.length / 8; i++) {
-            let val = 0;
-            for (let b = 0; b < 8; b++) val = (val << 1) | bits[i * 8 + b];
-            dataCodewords[i] = val;
+            let v = 0;
+            for (let b = 0; b < 8; b++) v = (v << 1) | bits[i * 8 + b];
+            dataCw[i] = v;
           }
-          let padToggle = 0;
-          for (let i = bits.length / 8; i < totalDataCodewords; i++) {
-            dataCodewords[i] = padToggle++ % 2 === 0 ? 0xec : 0x11;
+          let pad = 0;
+          for (let i = bits.length / 8; i < totalData; i++) dataCw[i] = pad++ % 2 === 0 ? 0xec : 0x11;
+
+          // Découpage en blocs + entrelacement Reed-Solomon
+          const shortBlockLen = Math.floor(totalData / blocks);
+          const longBlocks = totalData % blocks;
+          const dataBlocks = [];
+          const ecBlocks = [];
+          let offset = 0;
+          for (let b = 0; b < blocks; b++) {
+            const len = shortBlockLen + (b >= blocks - longBlocks ? 1 : 0);
+            const slice = dataCw.slice(offset, offset + len);
+            offset += len;
+            dataBlocks.push(slice);
+            ecBlocks.push(rsEncode(slice, ecLen));
           }
 
-          const ecCodewords = rsEncode(dataCodewords, EC_CODEWORDS_L[version]);
-          const finalStream = new Uint8Array(dataCodewords.length + ecCodewords.length);
-          finalStream.set(dataCodewords);
-          finalStream.set(ecCodewords, dataCodewords.length);
+          const interleaved = [];
+          const maxLen = Math.max(...dataBlocks.map((d) => d.length));
+          for (let i = 0; i < maxLen; i++) {
+            for (const blk of dataBlocks) if (i < blk.length) interleaved.push(blk[i]);
+          }
+          for (let i = 0; i < ecLen; i++) {
+            for (const blk of ecBlocks) interleaved.push(blk[i]);
+          }
 
           let bitIdx = 0;
           let dir = -1;
           for (let col = size - 1; col > 0; col -= 2) {
             if (col === 6) col--;
             for (let row = dir === -1 ? size - 1 : 0; row >= 0 && row < size; row += dir) {
-              for (let cOffset = 0; cOffset < 2; cOffset++) {
-                const c = col - cOffset;
+              for (let off = 0; off < 2; off++) {
+                const c = col - off;
                 if (reserved[row][c]) continue;
                 let dark = false;
-                if (bitIdx < finalStream.length * 8) {
-                  dark = ((finalStream[bitIdx >>> 3] >>> (7 - (bitIdx & 7))) & 1) === 1;
+                if (bitIdx < interleaved.length * 8) {
+                  dark = ((interleaved[bitIdx >>> 3] >>> (7 - (bitIdx & 7))) & 1) === 1;
                   bitIdx++;
                 }
                 if ((row + col) % 2 === 0) dark = !dark;
@@ -757,7 +609,7 @@
             dir = -dir;
           }
 
-          const formatBits = 0x77c4;
+          const formatBits = 0x77c4; // ECC L, Mask 0
           for (let i = 0; i < 15; i++) {
             const dark = ((formatBits >>> (14 - i)) & 1) === 1;
             if (i < 6) matrix[i][8] = dark ? 1 : -1;
@@ -777,7 +629,7 @@
           const { matrix, size, version } = buildMatrix(bytes);
           const quiet = 4;
           const total = size + quiet * 2;
-          const scale = Math.max(2, Math.floor(canvas.width / total));
+          const scale = Math.max(2, Math.floor(420 / total));
           const drawSize = total * scale;
           canvas.width = drawSize;
           canvas.height = drawSize;
@@ -786,40 +638,30 @@
           ctx.fillStyle = "#ffffff";
           ctx.fillRect(0, 0, drawSize, drawSize);
           ctx.fillStyle = "#0f172a";
-
           for (let r = 0; r < size; r++) {
             for (let c = 0; c < size; c++) {
-              if (matrix[r][c] === 1) {
-                ctx.fillRect((c + quiet) * scale, (r + quiet) * scale, scale, scale);
-              }
+              if (matrix[r][c] === 1) ctx.fillRect((c + quiet) * scale, (r + quiet) * scale, scale, scale);
             }
           }
           return { version, bytesLength: bytes.length };
         }
 
-        return { drawToCanvas, maxBytes: VERSION_CAPACITY_L[VERSION_CAPACITY_L.length - 1] };
+        return { drawToCanvas, chunkMaxBytes: 700 };
       })();
 
       const DEFAULT_STUN_SERVERS = [{ urls: "stun:stun.l.google.com:19302" }];
       const STATS_INTERVAL_MS = 1000;
       const STORAGE_KEY = "webrtc_p2p_turn_config_v1";
 
-      let pc = null;
-      let dataChannel = null;
-      let statsTimer = null;
-      let lastPairsSnapshot = "";
-      let currentQrTitle = "sdp-qrcode";
-      let activeRtcConfig = {
-        iceServers: DEFAULT_STUN_SERVERS,
-        iceTransportPolicy: "all",
-        iceGatherTimeoutMs: 8000
-      };
+      let pc = null, dataChannel = null, statsTimer = null, lastPairsSnapshot = "";
+      let activeRtcConfig = { iceServers: DEFAULT_STUN_SERVERS, iceTransportPolicy: "all", iceGatherTimeoutMs: 8000 };
 
-      // État du scanner QR
-      let scanTarget = null; // "offer" | "answer"
-      let scanStream = null;
-      let scanRafId = null;
-      let barcodeDetector = null;
+      // État QR multi-part
+      let qrChunks = [];
+      let qrIndex = 0;
+      let currentQrTitle = "sdp-qrcode";
+      const scanBuckets = new Map(); // sessionId -> { total, parts: Map }
+      let scanTarget = null, scanStream = null, scanRafId = null, barcodeDetector = null;
 
       const el = {
         turnHost: document.getElementById("turn-host"),
@@ -832,7 +674,6 @@
         btnApplyConfig: document.getElementById("btn-apply-config"),
         turnStatusBadge: document.getElementById("turn-status-badge"),
         configSummary: document.getElementById("config-summary"),
-
         btnReset: document.getElementById("btn-reset"),
         btnCreateOffer: document.getElementById("btn-create-offer"),
         btnCopyOffer: document.getElementById("btn-copy-offer"),
@@ -841,39 +682,36 @@
         answerInput: document.getElementById("answer-input"),
         btnSetAnswer: document.getElementById("btn-set-answer"),
         btnScanAnswer: document.getElementById("btn-scan-answer"),
-
         offerInput: document.getElementById("offer-input"),
         btnScanOffer: document.getElementById("btn-scan-offer"),
         btnCreateAnswer: document.getElementById("btn-create-answer"),
         btnCopyAnswer: document.getElementById("btn-copy-answer"),
         btnQrAnswer: document.getElementById("btn-qr-answer"),
         answerOutput: document.getElementById("answer-output"),
-
         qrModal: document.getElementById("qr-modal"),
         qrTitle: document.getElementById("qr-title"),
         qrCanvas: document.getElementById("qr-canvas"),
         qrMeta: document.getElementById("qr-meta"),
+        qrPageLabel: document.getElementById("qr-page-label"),
+        btnQrPrev: document.getElementById("btn-qr-prev"),
+        btnQrNext: document.getElementById("btn-qr-next"),
         btnQrClose: document.getElementById("btn-qr-close"),
         btnQrDownload: document.getElementById("btn-qr-download"),
-
         scanModal: document.getElementById("scan-modal"),
         scanTitle: document.getElementById("scan-title"),
         scanVideo: document.getElementById("scan-video"),
         scanStatus: document.getElementById("scan-status"),
         scanFileInput: document.getElementById("scan-file-input"),
         btnScanClose: document.getElementById("btn-scan-close"),
-
         chatSection: document.getElementById("chat-section"),
         messages: document.getElementById("messages"),
         chatInput: document.getElementById("chat-input"),
         btnSend: document.getElementById("btn-send"),
-
         statIceState: document.getElementById("stat-ice-state"),
         statConnState: document.getElementById("stat-conn-state"),
         statProtocol: document.getElementById("stat-protocol"),
         statRoute: document.getElementById("stat-route"),
         statRtt: document.getElementById("stat-rtt"),
-
         logContainer: document.getElementById("log-container"),
         btnClearLogs: document.getElementById("btn-clear-logs")
       };
@@ -889,44 +727,45 @@
       }
 
       function escapeHtml(str) {
-        return String(str)
-          .replace(/&/g, "&amp;")
-          .replace(/</g, "&lt;")
-          .replace(/>/g, "&gt;")
-          .replace(/"/g, "&quot;");
+        return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
       }
 
-      // === QR Export ===
-      function openQrModal(title, payload) {
+      // === QR Export (compressé + multi-part) ===
+      async function openQrModal(title, base64Sdp) {
         currentQrTitle = title.toLowerCase().replace(/[^a-z0-9-]+/g, "-");
         el.qrTitle.textContent = title;
-        el.qrCanvas.width = 280;
-        el.qrCanvas.height = 280;
-
-        try {
-          const info = QRCodeGenerator.drawToCanvas(el.qrCanvas, payload);
-          el.qrMeta.textContent = `QR v${info.version} (ECC-L) • ${info.bytesLength} octets — Scannez pour récupérer la chaîne Base64.`;
-          el.btnQrDownload.disabled = false;
-        } catch (err) {
-          const ctx = el.qrCanvas.getContext("2d");
-          ctx.fillStyle = "#0f172a";
-          ctx.fillRect(0, 0, 280, 280);
-          ctx.fillStyle = "#f87171";
-          ctx.font = "13px system-ui, sans-serif";
-          ctx.fillText("SDP trop long pour un QR unique", 28, 130);
-          ctx.fillStyle = "#94a3b8";
-          ctx.fillText(`Limite : ~${QRCodeGenerator.maxBytes} octets`, 28, 155);
-          el.qrMeta.textContent = `${err.message} Utilisez « Copier » pour les SDP longs.`;
-          el.btnQrDownload.disabled = true;
-        }
         el.qrModal.classList.add("open");
+
+        const compressed = await compressSdpPayload(base64Sdp);
+        const sid = Math.random().toString(36).slice(2, 6);
+        const chunkSize = QRCodeGenerator.chunkMaxBytes;
+
+        if (compressed.length <= chunkSize) {
+          qrChunks = [compressed];
+        } else {
+          const total = Math.ceil(compressed.length / chunkSize);
+          qrChunks = [];
+          for (let i = 0; i < total; i++) {
+            qrChunks.push(`Q:${sid}:${i + 1}/${total}:${compressed.slice(i * chunkSize, (i + 1) * chunkSize)}`);
+          }
+        }
+        qrIndex = 0;
+        renderCurrentQrChunk(base64Sdp.length, compressed.length);
       }
 
-      function closeQrModal() {
-        el.qrModal.classList.remove("open");
+      function renderCurrentQrChunk(rawLen, compLen) {
+        const chunk = qrChunks[qrIndex];
+        const info = QRCodeGenerator.drawToCanvas(el.qrCanvas, chunk);
+        const ratio = rawLen ? Math.round((compLen / rawLen) * 100) : 100;
+        el.qrPageLabel.textContent = `${qrIndex + 1} / ${qrChunks.length}`;
+        el.btnQrPrev.disabled = qrIndex === 0;
+        el.btnQrNext.disabled = qrIndex === qrChunks.length - 1;
+        el.qrMeta.textContent = `Fragment ${qrIndex + 1}/${qrChunks.length} • QR v${info.version} (${info.bytesLength} o) • Compressé ${compLen}/${rawLen} o (${ratio}%)`;
       }
 
-      // === QR Scan (BarcodeDetector + repli image) ===
+      function closeQrModal() { el.qrModal.classList.remove("open"); }
+
+      // === QR Scan (avec réassemblage multi-part) ===
       async function initBarcodeDetector() {
         if ("BarcodeDetector" in window) {
           try {
@@ -941,49 +780,63 @@
         return false;
       }
 
-      function applyScannedPayload(rawValue) {
-        const cleaned = String(rawValue || "").trim();
-        if (!cleaned) return;
+      async function handleScannedChunk(rawValue) {
+        const val = String(rawValue || "").trim();
+        if (!val) return;
 
+        let assembledPayload = val;
+        if (val.startsWith("Q:")) {
+          const parts = val.split(":");
+          if (parts.length >= 4) {
+            const sid = parts[1];
+            const [idxStr, totalStr] = parts[2].split("/");
+            const idx = Number.parseInt(idxStr, 10);
+            const total = Number.parseInt(totalStr, 10);
+            const data = parts.slice(3).join(":");
+
+            if (!scanBuckets.has(sid)) scanBuckets.set(sid, { total, map: new Map() });
+            const bucket = scanBuckets.get(sid);
+            bucket.map.set(idx, data);
+
+            el.scanStatus.textContent = `Fragment ${bucket.map.size}/${total} reçu (session ${sid}) — scannez les suivants...`;
+            if (bucket.map.size < total) return;
+
+            assembledPayload = Array.from({ length: total }, (_, i) => bucket.map.get(i + 1) || "").join("");
+            scanBuckets.delete(sid);
+          }
+        }
+
+        const base64Sdp = await decompressSdpPayload(assembledPayload);
         if (scanTarget === "offer") {
-          el.offerInput.value = cleaned;
-          log("Offre SDP Base64 importée via QR Code.", "ok");
+          el.offerInput.value = base64Sdp;
+          log("Offre SDP reconstituée et décompressée via QR.", "ok");
         } else if (scanTarget === "answer") {
-          el.answerInput.value = cleaned;
+          el.answerInput.value = base64Sdp;
           el.btnSetAnswer.disabled = !pc;
-          log("Réponse SDP Base64 importée via QR Code.", "ok");
+          log("Réponse SDP reconstituée et décompressée via QR.", "ok");
         }
         closeScanModal();
       }
 
       async function openScanModal(target) {
         scanTarget = target;
-        el.scanTitle.textContent = target === "offer"
-          ? "Scanner QR — Offre (Utilisateur 1)"
-          : "Scanner QR — Réponse (Utilisateur 2)";
-        el.scanStatus.textContent = "Vérification de BarcodeDetector et de la caméra...";
+        el.scanTitle.textContent = target === "offer" ? "Scanner QR — Offre" : "Scanner QR — Réponse";
+        el.scanStatus.textContent = "Initialisation de la caméra...";
         el.scanModal.classList.add("open");
 
         const hasDetector = await initBarcodeDetector();
-
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          el.scanStatus.textContent = "Caméra indisponible (HTTPS requis). Utilisez « Importer une image QR (repli) ».";
+          el.scanStatus.textContent = "Caméra indisponible. Utilisez « Importer une image QR (repli) ».";
           return;
         }
-
         try {
-          scanStream = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: { ideal: "environment" } },
-            audio: false
-          });
+          scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
           el.scanVideo.srcObject = scanStream;
           await el.scanVideo.play();
-
           if (!hasDetector) {
-            el.scanStatus.textContent = "BarcodeDetector non supporté sur ce navigateur — utilisez « Importer une image QR (repli) » ou collez le Base64.";
+            el.scanStatus.textContent = "BarcodeDetector non supporté — utilisez l'import image ou le copier-coller.";
             return;
           }
-
           el.scanStatus.textContent = "Caméra active — pointez vers le QR Code...";
           const tick = async () => {
             if (!el.scanModal.classList.contains("open")) return;
@@ -991,8 +844,8 @@
               if (el.scanVideo.readyState >= 2 && barcodeDetector) {
                 const codes = await barcodeDetector.detect(el.scanVideo);
                 if (codes && codes.length > 0 && codes[0].rawValue) {
-                  applyScannedPayload(codes[0].rawValue);
-                  return;
+                  await handleScannedChunk(codes[0].rawValue);
+                  if (!el.scanModal.classList.contains("open")) return;
                 }
               }
             } catch {}
@@ -1000,42 +853,17 @@
           };
           scanRafId = requestAnimationFrame(tick);
         } catch (err) {
-          el.scanStatus.textContent = `Accès caméra refusé/indisponible (${err.message}). Utilisez le repli image.`;
-          log(`Scan caméra indisponible : ${err.message}`, "warn");
+          el.scanStatus.textContent = `Caméra indisponible (${err.message}). Utilisez le repli image.`;
         }
       }
 
       function closeScanModal() {
         el.scanModal.classList.remove("open");
-        if (scanRafId) {
-          cancelAnimationFrame(scanRafId);
-          scanRafId = null;
-        }
-        if (scanStream) {
-          scanStream.getTracks().forEach((t) => t.stop());
-          scanStream = null;
-        }
+        if (scanRafId) { cancelAnimationFrame(scanRafId); scanRafId = null; }
+        if (scanStream) { scanStream.getTracks().forEach((t) => t.stop()); scanStream = null; }
         el.scanVideo.srcObject = null;
         el.scanFileInput.value = "";
         scanTarget = null;
-      }
-
-      async function decodeImageFileFallback(file) {
-        const bitmap = await createImageBitmap(file);
-        const canvas = document.createElement("canvas");
-        canvas.width = bitmap.width;
-        canvas.height = bitmap.height;
-        const ctx = canvas.getContext("2d");
-        ctx.drawImage(bitmap, 0, 0);
-
-        await initBarcodeDetector();
-        if (barcodeDetector) {
-          const codes = await barcodeDetector.detect(canvas);
-          if (codes && codes.length > 0 && codes[0].rawValue) {
-            return codes[0].rawValue;
-          }
-        }
-        throw new Error("Décodage image impossible (BarcodeDetector absent ou QR illisible).");
       }
 
       // === WebRTC & Config ===
@@ -1047,48 +875,33 @@
         const credential = el.turnCredential.value;
         const policy = el.iceTransportPolicy.value === "relay" ? "relay" : "all";
         const timeoutMs = Math.min(30000, Math.max(1000, Number.parseInt(el.iceTimeout.value, 10) || 8000));
-
         const iceServers = [...DEFAULT_STUN_SERVERS];
         const turnUrls = [];
-
         if (host) {
           if (transports === "all" || transports === "udp") turnUrls.push(`turn:${host}:${port}?transport=udp`);
           if (transports === "all" || transports === "tcp") turnUrls.push(`turn:${host}:${port}?transport=tcp`);
-          if (transports === "all" || transports === "tls") {
-            const tlsPort = transports === "all" && port === 3478 ? 443 : port;
-            turnUrls.push(`turns:${host}:${tlsPort}?transport=tcp`);
-          }
-
-          const turnServer = { urls: turnUrls };
-          if (username) turnServer.username = username;
-          if (credential) turnServer.credential = credential;
-          iceServers.push(turnServer);
+          if (transports === "all" || transports === "tls") turnUrls.push(`turns:${host}:${transports === "all" && port === 3478 ? 443 : port}?transport=tcp`);
+          const srv = { urls: turnUrls };
+          if (username) srv.username = username;
+          if (credential) srv.credential = credential;
+          iceServers.push(srv);
         }
-
-        return {
-          config: { iceServers, iceTransportPolicy: policy, iceGatherTimeoutMs: timeoutMs },
-          turnUrls
-        };
+        return { config: { iceServers, iceTransportPolicy: policy, iceGatherTimeoutMs: timeoutMs }, turnUrls };
       }
 
       function saveFormConfig() {
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify({
-            host: el.turnHost.value.trim(),
-            port: el.turnPort.value,
-            transports: el.turnTransports.value,
-            username: el.turnUsername.value.trim(),
-            policy: el.iceTransportPolicy.value,
-            timeout: el.iceTimeout.value
+            host: el.turnHost.value.trim(), port: el.turnPort.value, transports: el.turnTransports.value,
+            username: el.turnUsername.value.trim(), policy: el.iceTransportPolicy.value, timeout: el.iceTimeout.value
           }));
         } catch {}
       }
 
       function loadFormConfig() {
         try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (!raw) return;
-          const p = JSON.parse(raw);
+          const p = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+          if (!p) return;
           if (p.host) el.turnHost.value = p.host;
           if (p.port) el.turnPort.value = p.port;
           if (p.transports) el.turnTransports.value = p.transports;
@@ -1102,7 +915,6 @@
         const { config, turnUrls } = buildRtcConfigFromInputs();
         activeRtcConfig = config;
         saveFormConfig();
-
         if (turnUrls.length > 0) {
           el.turnStatusBadge.textContent = `TURN actif (${turnUrls.length} URL)`;
           el.turnStatusBadge.className = "badge ok";
@@ -1112,51 +924,33 @@
           el.turnStatusBadge.className = "badge warn";
           el.configSummary.textContent = `STUN Google actif • Policy: ${config.iceTransportPolicy} • Timeout: ${config.iceGatherTimeoutMs} ms`;
         }
-
-        if (announce) {
-          log(`Config ICE enregistrée (policy=${config.iceTransportPolicy}, timeout=${config.iceGatherTimeoutMs} ms).`, "info");
-        }
+        if (announce) log(`Config ICE enregistrée (policy=${config.iceTransportPolicy}, timeout=${config.iceGatherTimeoutMs} ms).`, "info");
       }
 
-      function encodeSDP(sessionDescription) {
-        return btoa(JSON.stringify(sessionDescription));
-      }
-
+      const encodeSDP = (desc) => btoa(JSON.stringify(desc));
       function decodeSDP(base64Str) {
         const cleaned = base64Str.trim().replace(/\s+/g, "");
-        if (!cleaned) throw new Error("La chaîne Base64 est vide.");
+        if (!cleaned) throw new Error("Chaîne Base64 vide.");
         const desc = JSON.parse(atob(cleaned));
-        if (!desc || !desc.type || !desc.sdp) {
-          throw new Error("Format SDP invalide (champs type ou sdp manquants).");
-        }
+        if (!desc || !desc.type || !desc.sdp) throw new Error("Format SDP invalide.");
         return desc;
       }
 
       function waitForIceGathering(peerConnection, timeoutMs) {
         return new Promise((resolve) => {
-          if (peerConnection.iceGatheringState === "complete") {
-            log("Collecte ICE déjà complète.", "ok");
-            resolve();
-            return;
-          }
-          let finished = false;
+          if (peerConnection.iceGatheringState === "complete") { resolve(); return; }
+          let done = false;
           const finish = (reason) => {
-            if (finished) return;
-            finished = true;
+            if (done) return;
+            done = true;
             clearTimeout(timer);
-            peerConnection.removeEventListener("icegatheringstatechange", onStateChange);
+            peerConnection.removeEventListener("icegatheringstatechange", onChange);
             log(reason, reason.includes("Timeout") ? "warn" : "ok");
             resolve();
           };
-          const onStateChange = () => {
-            if (peerConnection.iceGatheringState === "complete") {
-              finish("Collecte ICE terminée (iceGatheringState === 'complete').");
-            }
-          };
-          peerConnection.addEventListener("icegatheringstatechange", onStateChange);
-          const timer = setTimeout(() => {
-            finish(`Timeout de collecte ICE (${timeoutMs} ms atteint) — utilisation des candidats déjà collectés.`);
-          }, timeoutMs);
+          const onChange = () => { if (peerConnection.iceGatheringState === "complete") finish("Collecte ICE complète."); };
+          peerConnection.addEventListener("icegatheringstatechange", onChange);
+          const timer = setTimeout(() => finish(`Timeout ICE (${timeoutMs} ms).`), timeoutMs);
         });
       }
 
@@ -1164,68 +958,43 @@
         cleanupSession(false);
         const { iceServers, iceTransportPolicy } = activeRtcConfig;
         pc = new RTCPeerConnection({ iceServers, iceTransportPolicy });
-        log(`Nouvelle RTCPeerConnection (policy=${iceTransportPolicy}, serveurs=${iceServers.length}).`, "info");
-
         el.statIceState.textContent = pc.iceConnectionState;
         el.statConnState.textContent = pc.connectionState;
 
-        pc.addEventListener("icecandidate", (event) => {
-          if (!event.candidate) {
-            log("Fin de la découverte des candidats ICE (null candidate).", "info");
-            return;
-          }
-          const c = event.candidate;
-          const tcpType = c.tcpType ? ` tcpType=${c.tcpType}` : "";
-          const rel = c.relatedAddress ? ` rel=${c.relatedAddress}:${c.relatedPort}` : "";
-          log(`Candidat ICE : [${c.type || "?"}] ${(c.protocol || "?").toUpperCase()} ${c.address || c.ip || "?"}:${c.port || "?"}${tcpType}${rel}`, "ice");
+        pc.addEventListener("icecandidate", (e) => {
+          if (!e.candidate) { log("Fin découverte ICE.", "info"); return; }
+          const c = e.candidate;
+          log(`Candidat ICE : [${c.type || "?"}] ${(c.protocol || "?").toUpperCase()} ${c.address || c.ip || "?"}:${c.port || "?"}`, "ice");
         });
-
-        pc.addEventListener("icecandidateerror", (event) => {
-          log(`Erreur candidat ICE (${event.errorCode}) : ${event.errorText || event.url || "inconnu"}`, "warn");
-        });
-
+        pc.addEventListener("icecandidateerror", (e) => log(`Erreur ICE (${e.errorCode}) : ${e.errorText || e.url}`, "warn"));
         pc.addEventListener("iceconnectionstatechange", () => {
-          const state = pc.iceConnectionState;
-          el.statIceState.textContent = state;
-          log(`iceConnectionState -> ${state}`, state === "failed" ? "err" : state === "connected" || state === "completed" ? "ok" : "info");
-          if (state === "failed" || state === "disconnected" || state === "closed") stopStatsPolling();
+          el.statIceState.textContent = pc.iceConnectionState;
+          log(`iceConnectionState -> ${pc.iceConnectionState}`, pc.iceConnectionState === "failed" ? "err" : "info");
+          if (["failed", "disconnected", "closed"].includes(pc.iceConnectionState)) stopStatsPolling();
         });
-
         pc.addEventListener("connectionstatechange", () => {
-          const state = pc.connectionState;
-          el.statConnState.textContent = state;
-          log(`connectionState -> ${state}`, state === "failed" ? "err" : state === "connected" ? "ok" : "info");
-          if (state === "connected") startStatsPolling();
-          else if (state === "failed" || state === "closed" || state === "disconnected") stopStatsPolling();
+          el.statConnState.textContent = pc.connectionState;
+          log(`connectionState -> ${pc.connectionState}`, pc.connectionState === "connected" ? "ok" : "info");
+          if (pc.connectionState === "connected") startStatsPolling();
+          else if (["failed", "closed", "disconnected"].includes(pc.connectionState)) stopStatsPolling();
         });
-
-        pc.addEventListener("datachannel", (event) => {
-          log(`DataChannel reçu : "${event.channel.label}"`, "ok");
-          setupDataChannel(event.channel);
-        });
-
+        pc.addEventListener("datachannel", (e) => setupDataChannel(e.channel));
         return pc;
       }
 
       function setupDataChannel(channel) {
         dataChannel = channel;
         dataChannel.addEventListener("open", () => {
-          log("RTCDataChannel ouvert ! Messagerie P2P prête.", "ok");
+          log("RTCDataChannel ouvert.", "ok");
           el.chatSection.classList.add("active");
           el.chatInput.focus();
           startStatsPolling();
         });
         dataChannel.addEventListener("close", () => {
-          log("RTCDataChannel fermé.", "warn");
           el.chatSection.classList.remove("active");
           stopStatsPolling();
         });
-        dataChannel.addEventListener("error", (err) => {
-          log(`Erreur DataChannel : ${err.message || err}`, "err");
-        });
-        dataChannel.addEventListener("message", (event) => {
-          appendMessage(event.data, "remote");
-        });
+        dataChannel.addEventListener("message", (e) => appendMessage(e.data, "remote"));
       }
 
       function appendMessage(text, origin) {
@@ -1250,215 +1019,145 @@
         pollStats();
         statsTimer = setInterval(pollStats, STATS_INTERVAL_MS);
       }
+      function stopStatsPolling() { if (statsTimer) { clearInterval(statsTimer); statsTimer = null; } }
 
-      function stopStatsPolling() {
-        if (statsTimer) {
-          clearInterval(statsTimer);
-          statsTimer = null;
-        }
-      }
-
-      function formatCandidate(cand) {
-        if (!cand) return "?";
-        return `[${cand.candidateType || "?"}] ${(cand.protocol || "?").toUpperCase()} ${cand.address || cand.ip || "?"}:${cand.port || "?"}`;
-      }
+      const fmtCand = (c) => c ? `[${c.candidateType || "?"}] ${(c.protocol || "?").toUpperCase()} ${c.address || c.ip || "?"}:${c.port || "?"}` : "?";
 
       async function pollStats() {
         if (!pc) return;
         try {
           const stats = await pc.getStats();
           let activePair = null;
-          const pairSummaries = [];
-
-          stats.forEach((report) => {
-            if (report.type === "transport" && report.selectedCandidatePairId) {
-              activePair = stats.get(report.selectedCandidatePairId);
+          const pairs = [];
+          stats.forEach((r) => { if (r.type === "transport" && r.selectedCandidatePairId) activePair = stats.get(r.selectedCandidatePairId); });
+          stats.forEach((r) => {
+            if (r.type === "candidate-pair") {
+              if (!activePair && r.nominated && r.state === "succeeded") activePair = r;
+              const l = stats.get(r.localCandidateId), rem = stats.get(r.remoteCandidateId);
+              const rtt = typeof r.currentRoundTripTime === "number" ? `${Math.round(r.currentRoundTripTime * 1000)}ms` : "n/a";
+              pairs.push(`${r.state}${r.nominated ? "*" : ""} : ${fmtCand(l)} -> ${fmtCand(rem)} (rtt=${rtt})`);
             }
           });
-
-          stats.forEach((report) => {
-            if (report.type === "candidate-pair") {
-              if (!activePair && report.nominated && report.state === "succeeded") activePair = report;
-              const local = stats.get(report.localCandidateId);
-              const remote = stats.get(report.remoteCandidateId);
-              const rtt = typeof report.currentRoundTripTime === "number" ? `${Math.round(report.currentRoundTripTime * 1000)}ms` : "n/a";
-              pairSummaries.push(`${report.state}${report.nominated ? "*" : ""} : ${formatCandidate(local)} -> ${formatCandidate(remote)} (rtt=${rtt})`);
-            }
-          });
-
-          const snapshot = pairSummaries.sort().join(" | ");
-          if (snapshot && snapshot !== lastPairsSnapshot) {
-            lastPairsSnapshot = snapshot;
-            log(`Paires ICE (${pairSummaries.length}) : ${pairSummaries.join(" ; ")}`, "pair");
-          }
-
+          const snap = pairs.sort().join(" | ");
+          if (snap && snap !== lastPairsSnapshot) { lastPairsSnapshot = snap; log(`Paires ICE : ${snap}`, "pair"); }
           if (!activePair) return;
-          const local = stats.get(activePair.localCandidateId);
-          const remote = stats.get(activePair.remoteCandidateId);
-
-          if (local && remote) {
-            const addr = local.address || local.ip || "";
-            const ipVersion = addr.includes(":") ? "IPv6" : addr ? "IPv4" : "IP?";
-            const proto = (local.protocol || remote.protocol || "?").toUpperCase();
-            el.statProtocol.textContent = `${ipVersion} / ${proto}`;
-            el.statRoute.textContent = `${local.candidateType || "?"} → ${remote.candidateType || "?"}`;
+          const l = stats.get(activePair.localCandidateId), rem = stats.get(activePair.remoteCandidateId);
+          if (l && rem) {
+            const addr = l.address || l.ip || "";
+            el.statProtocol.textContent = `${addr.includes(":") ? "IPv6" : addr ? "IPv4" : "IP?"} / ${(l.protocol || rem.protocol || "?").toUpperCase()}`;
+            el.statRoute.textContent = `${l.candidateType || "?"} → ${rem.candidateType || "?"}`;
           }
-
-          el.statRtt.textContent = typeof activePair.currentRoundTripTime === "number"
-            ? `${Math.round(activePair.currentRoundTripTime * 1000)} ms`
-            : "—";
-        } catch (err) {
-          log(`Erreur getStats() : ${err.message}`, "warn");
-        }
+          el.statRtt.textContent = typeof activePair.currentRoundTripTime === "number" ? `${Math.round(activePair.currentRoundTripTime * 1000)} ms` : "—";
+        } catch {}
       }
 
       async function copyText(textarea, button) {
         try {
           await navigator.clipboard.writeText(textarea.value);
-          const original = button.textContent;
+          const orig = button.textContent;
           button.textContent = "Copié !";
-          setTimeout(() => (button.textContent = original), 1200);
-        } catch {
-          textarea.select();
-          document.execCommand("copy");
-        }
+          setTimeout(() => (button.textContent = orig), 1200);
+        } catch { textarea.select(); document.execCommand("copy"); }
       }
 
       function cleanupSession(clearUI = true) {
         stopStatsPolling();
         lastPairsSnapshot = "";
+        scanBuckets.clear();
         if (dataChannel) { try { dataChannel.close(); } catch {} dataChannel = null; }
         if (pc) { try { pc.close(); } catch {} pc = null; }
         if (clearUI) {
-          el.offerOutput.value = "";
-          el.answerInput.value = "";
-          el.offerInput.value = "";
-          el.answerOutput.value = "";
-          el.btnCopyOffer.disabled = true;
-          el.btnQrOffer.disabled = true;
-          el.btnSetAnswer.disabled = true;
-          el.btnCopyAnswer.disabled = true;
-          el.btnQrAnswer.disabled = true;
-          el.chatSection.classList.remove("active");
-          el.messages.innerHTML = "";
-          el.statIceState.textContent = "new";
-          el.statConnState.textContent = "new";
-          el.statProtocol.textContent = "—";
-          el.statRoute.textContent = "—";
-          el.statRtt.textContent = "—";
+          el.offerOutput.value = ""; el.answerInput.value = ""; el.offerInput.value = ""; el.answerOutput.value = "";
+          el.btnCopyOffer.disabled = el.btnQrOffer.disabled = el.btnSetAnswer.disabled = el.btnCopyAnswer.disabled = el.btnQrAnswer.disabled = true;
+          el.chatSection.classList.remove("active"); el.messages.innerHTML = "";
+          el.statIceState.textContent = el.statConnState.textContent = "new";
+          el.statProtocol.textContent = el.statRoute.textContent = el.statRtt.textContent = "—";
           log("Session réinitialisée.", "info");
         }
       }
 
-      // === Initiateur ===
+      // === Événements ===
       el.btnCreateOffer.addEventListener("click", async () => {
         try {
-          applyIceConfig(false);
-          el.btnCreateOffer.disabled = true;
-          el.offerOutput.value = "";
-          createPeerConnection();
+          applyIceConfig(false); el.btnCreateOffer.disabled = true; createPeerConnection();
           setupDataChannel(pc.createDataChannel("p2p-chat", { ordered: true }));
-          const offer = await pc.createOffer();
-          await pc.setLocalDescription(offer);
+          await pc.setLocalDescription(await pc.createOffer());
           await waitForIceGathering(pc, activeRtcConfig.iceGatherTimeoutMs);
           await pollStats();
           el.offerOutput.value = encodeSDP(pc.localDescription);
-          el.btnCopyOffer.disabled = false;
-          el.btnQrOffer.disabled = false;
-          el.btnSetAnswer.disabled = false;
-          log("Offre SDP Base64 prête.", "ok");
-        } catch (err) {
-          log(`Erreur création offre : ${err.message}`, "err");
-        } finally {
-          el.btnCreateOffer.disabled = false;
-        }
+          el.btnCopyOffer.disabled = el.btnQrOffer.disabled = el.btnSetAnswer.disabled = false;
+        } catch (err) { log(`Erreur offre : ${err.message}`, "err"); } finally { el.btnCreateOffer.disabled = false; }
       });
 
       el.btnCopyOffer.addEventListener("click", () => copyText(el.offerOutput, el.btnCopyOffer));
-      el.btnQrOffer.addEventListener("click", () => openQrModal("QR Code — Offre (Utilisateur 1)", el.offerOutput.value));
+      el.btnQrOffer.addEventListener("click", () => openQrModal("QR Code — Offre", el.offerOutput.value));
       el.btnScanAnswer.addEventListener("click", () => openScanModal("answer"));
 
       el.btnSetAnswer.addEventListener("click", async () => {
         try {
-          if (!pc) throw new Error("Veuillez d'abord générer une offre.");
-          const answer = decodeSDP(el.answerInput.value);
-          if (answer.type !== "answer") throw new Error(`Type SDP attendu : "answer", reçu : "${answer.type}".`);
-          await pc.setRemoteDescription(new RTCSessionDescription(answer));
-          el.btnSetAnswer.disabled = true;
-          log("Réponse distante appliquée. Établissement P2P...", "ok");
-          startStatsPolling();
-        } catch (err) {
-          log(`Erreur validation réponse : ${err.message}`, "err");
-        }
+          if (!pc) throw new Error("Générez d'abord une offre.");
+          const ans = decodeSDP(el.answerInput.value);
+          if (ans.type !== "answer") throw new Error("Type attendu : answer.");
+          await pc.setRemoteDescription(new RTCSessionDescription(ans));
+          el.btnSetAnswer.disabled = true; startStatsPolling();
+        } catch (err) { log(`Erreur réponse : ${err.message}`, "err"); }
       });
 
-      // === Invité ===
       el.btnScanOffer.addEventListener("click", () => openScanModal("offer"));
-
       el.btnCreateAnswer.addEventListener("click", async () => {
         try {
           const offer = decodeSDP(el.offerInput.value);
-          if (offer.type !== "offer") throw new Error(`Type SDP attendu : "offer", reçu : "${offer.type}".`);
-          applyIceConfig(false);
-          el.btnCreateAnswer.disabled = true;
-          el.answerOutput.value = "";
-          createPeerConnection();
+          if (offer.type !== "offer") throw new Error("Type attendu : offer.");
+          applyIceConfig(false); el.btnCreateAnswer.disabled = true; createPeerConnection();
           await pc.setRemoteDescription(new RTCSessionDescription(offer));
-          const answer = await pc.createAnswer();
-          await pc.setLocalDescription(answer);
+          await pc.setLocalDescription(await pc.createAnswer());
           await waitForIceGathering(pc, activeRtcConfig.iceGatherTimeoutMs);
           await pollStats();
           el.answerOutput.value = encodeSDP(pc.localDescription);
-          el.btnCopyAnswer.disabled = false;
-          el.btnQrAnswer.disabled = false;
-          log("Réponse SDP Base64 prête.", "ok");
-        } catch (err) {
-          log(`Erreur création réponse : ${err.message}`, "err");
-        } finally {
-          el.btnCreateAnswer.disabled = false;
-        }
+          el.btnCopyAnswer.disabled = el.btnQrAnswer.disabled = false;
+        } catch (err) { log(`Erreur réponse : ${err.message}`, "err"); } finally { el.btnCreateAnswer.disabled = false; }
       });
 
       el.btnCopyAnswer.addEventListener("click", () => copyText(el.answerOutput, el.btnCopyAnswer));
-      el.btnQrAnswer.addEventListener("click", () => openQrModal("QR Code — Réponse (Utilisateur 2)", el.answerOutput.value));
+      el.btnQrAnswer.addEventListener("click", () => openQrModal("QR Code — Réponse", el.answerOutput.value));
 
-      // === Modales ===
+      el.btnQrPrev.addEventListener("click", () => { if (qrIndex > 0) { qrIndex--; renderCurrentQrChunk(el.offerOutput.value.length, qrChunks.join("").length); } });
+      el.btnQrNext.addEventListener("click", () => { if (qrIndex < qrChunks.length - 1) { qrIndex++; renderCurrentQrChunk(el.offerOutput.value.length, qrChunks.join("").length); } });
       el.btnQrClose.addEventListener("click", closeQrModal);
       el.qrModal.addEventListener("click", (e) => { if (e.target === el.qrModal) closeQrModal(); });
       el.btnQrDownload.addEventListener("click", () => {
-        const link = document.createElement("a");
-        link.download = `${currentQrTitle}.png`;
-        link.href = el.qrCanvas.toDataURL("image/png");
-        link.click();
+        const a = document.createElement("a");
+        a.download = `${currentQrTitle}-part-${qrIndex + 1}.png`;
+        a.href = el.qrCanvas.toDataURL("image/png");
+        a.click();
       });
 
       el.btnScanClose.addEventListener("click", closeScanModal);
       el.scanModal.addEventListener("click", (e) => { if (e.target === el.scanModal) closeScanModal(); });
       el.scanFileInput.addEventListener("change", async (e) => {
-        const file = e.target.files && e.target.files[0];
+        const file = e.target.files?.[0];
         if (!file) return;
-        el.scanStatus.textContent = "Analyse de l'image QR...";
         try {
-          const payload = await decodeImageFileFallback(file);
-          applyScannedPayload(payload);
-        } catch (err) {
-          el.scanStatus.textContent = err.message;
-          log(`Repli scan image échoué : ${err.message}`, "warn");
-        }
+          const bmp = await createImageBitmap(file);
+          const c = document.createElement("canvas");
+          c.width = bmp.width; c.height = bmp.height;
+          c.getContext("2d").drawImage(bmp, 0, 0);
+          await initBarcodeDetector();
+          const codes = barcodeDetector ? await barcodeDetector.detect(c) : [];
+          if (!codes?.[0]?.rawValue) throw new Error("Aucun QR détecté.");
+          await handleScannedChunk(codes[0].rawValue);
+        } catch (err) { el.scanStatus.textContent = err.message; }
       });
 
-      // === Contrôles ===
       el.btnApplyConfig.addEventListener("click", () => applyIceConfig(true));
       el.btnSend.addEventListener("click", sendChatMessage);
-      el.chatInput.addEventListener("keydown", (event) => {
-        if (event.key === "Enter") { event.preventDefault(); sendChatMessage(); }
-      });
+      el.chatInput.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); sendChatMessage(); } });
       el.btnReset.addEventListener("click", () => cleanupSession(true));
       el.btnClearLogs.addEventListener("click", () => { el.logContainer.innerHTML = ""; lastPairsSnapshot = ""; });
 
       loadFormConfig();
       applyIceConfig(false);
-      log("Application prête. Scan QR (BarcodeDetector + repli image) activé.", "info");
+      log("Prêt : QR v1..25 + compression deflate-raw + multi-part Q:<sid>:k/N.", "info");
     })();
   </script>
 </body>
