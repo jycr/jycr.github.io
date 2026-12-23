@@ -25,6 +25,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
     <!-- qrcode-generator (Kazuhiko Arase) - supporte le mode Byte 8-bit brut -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+    <!-- jsQR - Librairie JS pure de décodage QR Code (supporte binaryData 8-bit brut) -->
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
     <style>
         /* Zone de silence (quiet zone) propre pour faciliter la lecture optique */
         .qr-container {
@@ -73,7 +75,7 @@
             <div class="flex flex-wrap items-center gap-3">
                 <button id="btnTestCanvasAll" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] text-white font-medium text-sm shadow-lg shadow-indigo-900/30 transition flex items-center gap-2 cursor-pointer">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                    Tester le décodage natif sur les Canvas
+                    Comparer Natif vs jsQR sur tous les Canvas
                 </button>
             </div>
         </header>
@@ -177,10 +179,18 @@
         <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <!-- Caméra & Image -->
             <div class="lg:col-span-6 bg-slate-900/70 border border-slate-800 rounded-2xl p-5 sm:p-6 space-y-4">
-                <h2 class="text-lg font-semibold text-white flex items-center gap-2">
-                    <svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-                    4. Scanner &amp; Décoder (BarcodeDetector)
-                </h2>
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                    <h2 class="text-lg font-semibold text-white flex items-center gap-2">
+                        <svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                        4. Scanner &amp; Décoder
+                    </h2>
+                    <!-- Sélecteur de moteur -->
+                    <div class="flex items-center bg-slate-950 border border-slate-800 rounded-xl p-1 text-xs">
+                        <button type="button" data-engine="both" class="engine-btn px-2.5 py-1 rounded-lg bg-indigo-600 text-white font-medium transition cursor-pointer">Comparaison</button>
+                        <button type="button" data-engine="native" class="engine-btn px-2.5 py-1 rounded-lg text-slate-400 hover:text-white transition cursor-pointer">Natif</button>
+                        <button type="button" data-engine="jsqr" class="engine-btn px-2.5 py-1 rounded-lg text-slate-400 hover:text-white transition cursor-pointer">jsQR</button>
+                    </div>
+                </div>
 
                 <div class="flex flex-wrap items-center gap-3">
                     <button id="btnStartCamera" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium transition cursor-pointer flex items-center gap-2">
@@ -190,9 +200,9 @@
                     <button id="btnStopCamera" class="hidden px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-medium transition cursor-pointer">
                         Arrêter la caméra
                     </button>
-                    <label class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-sm font-medium transition cursor-pointer flex items-center gap-2">
+                    <label id="dropZoneLabel" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-sm font-medium transition cursor-pointer flex items-center gap-2">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-                        Importer une image
+                        Importer / Déposer une image
                         <input type="file" id="fileInput" accept="image/*" class="hidden">
                     </label>
                 </div>
@@ -203,12 +213,13 @@
                     <select id="cameraSelect" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 outline-none focus:border-indigo-500"></select>
                 </div>
 
-                <!-- Zone vidéo -->
-                <div id="videoWrapper" class="relative rounded-xl overflow-hidden bg-slate-950 border border-slate-800 aspect-video flex items-center justify-center">
+                <!-- Zone vidéo + overlay canvas pour contour détecté -->
+                <div id="videoWrapper" class="relative rounded-xl overflow-hidden bg-slate-950 border border-slate-800 aspect-video flex items-center justify-center transition">
                     <video id="cameraVideo" class="w-full h-full object-cover hidden" playsinline muted></video>
+                    <canvas id="overlayCanvas" class="absolute inset-0 w-full h-full pointer-events-none hidden"></canvas>
                     <div id="cameraPlaceholder" class="text-center p-6 text-slate-500 text-sm">
                         <svg class="w-10 h-10 mx-auto mb-2 opacity-40" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
-                        La caméra est arrêtée.<br>Démarrez la caméra ou importez une image de QR code.
+                        La caméra est arrêtée.<br>Démarrez la caméra ou déposez une image de QR code ici.
                     </div>
                     <div id="scanOverlay" class="hidden absolute inset-0 pointer-events-none border-2 border-indigo-500/40 rounded-xl">
                         <div class="w-full h-0.5 bg-indigo-400 shadow-[0_0_12px_rgba(99,102,241,0.9)] scan-overlay-line"></div>
@@ -230,13 +241,17 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="text-xs font-medium text-slate-400 uppercase tracking-wider">Moteur &amp; Temps :</label>
+                        <div id="decodedMetaEngine" class="mt-1 p-2.5 rounded-lg bg-slate-950 border border-slate-800 text-xs font-mono text-indigo-300">-</div>
+                    </div>
                     <div>
                         <label class="text-xs font-medium text-slate-400 uppercase tracking-wider">Méthode détectée :</label>
                         <div id="decodedMetaMethod" class="mt-1 p-2.5 rounded-lg bg-slate-950 border border-slate-800 text-xs font-mono text-slate-300">-</div>
                     </div>
                     <div>
-                        <label class="text-xs font-medium text-slate-400 uppercase tracking-wider">Intégrité (vs texte d'entrée) :</label>
+                        <label class="text-xs font-medium text-slate-400 uppercase tracking-wider">Intégrité :</label>
                         <div id="decodedMetaIntegrity" class="mt-1 p-2.5 rounded-lg bg-slate-950 border border-slate-800 text-xs font-mono text-slate-300">-</div>
                     </div>
                 </div>
@@ -271,9 +286,12 @@
             hasBarcodeDetector: 'BarcodeDetector' in window,
             hasCompressionStream: 'CompressionStream' in window && 'DecompressionStream' in window,
             hasGetUserMedia: !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia),
+            hasJsQR: typeof window.jsQR === 'function',
+            scannerEngine: 'both', // 'both' | 'native' | 'jsqr'
             barcodeDetectorInstance: null,
             cameraStream: null,
             scanLoopId: null,
+            hiddenCanvas: document.createElement('canvas'),
             qrEntries: [] // Liste des QR générés pour test direct sur canvas
         };
 
@@ -548,7 +566,9 @@
                 const payloadData = isBinary ? uint8ToBinaryString(active.compressedBytes) : active.base64String;
                 const payloadSize = isBinary ? active.compressedSize : active.base64Size;
                 const canvasId = `qrCanvas_${idx}`;
-                const badgeId = `qrBadge_${idx}`;
+                const nativeBadgeId = `qrNativeBadge_${idx}`;
+                const jsqrBadgeId = `qrJsqrBadge_${idx}`;
+                const testBtnId = `qrTestBtn_${idx}`;
 
                 const card = document.createElement('div');
                 card.className = "bg-slate-900/70 border border-slate-800 rounded-2xl p-5 flex flex-col items-center text-center shadow-lg transition hover:border-slate-700";
@@ -606,8 +626,16 @@
                         </div>
                     </div>
 
-                    <div id="${badgeId}" class="w-full mt-3 text-xs font-medium py-1.5 px-3 rounded-lg bg-slate-800/70 text-slate-400 border border-slate-700/70">
-                        Non testé nativement
+                    <div class="w-full mt-3 space-y-2">
+                        <div id="${nativeBadgeId}" class="w-full text-xs font-medium py-1.5 px-3 rounded-lg bg-slate-800/70 text-slate-400 border border-slate-700/70 flex items-center justify-between">
+                            <span>Natif (BarcodeDetector)</span>
+                            <span>Non testé</span>
+                        </div>
+                        <div id="${jsqrBadgeId}" class="w-full text-xs font-medium py-1.5 px-3 rounded-lg bg-slate-800/70 text-slate-400 border border-slate-700/70 flex items-center justify-between">
+                            <span>Librairie (jsQR)</span>
+                            <span>Non testé</span>
+                        </div>
+                        ${!qrError ? `<button id="${testBtnId}" class="w-full mt-1 py-1.5 px-3 rounded-lg bg-indigo-600/20 hover:bg-indigo-600/35 text-indigo-300 border border-indigo-500/30 text-xs font-medium transition cursor-pointer">Tester le décodage (Natif + jsQR)</button>` : ''}
                     </div>
                 `;
 
@@ -616,13 +644,19 @@
                 if (qrInstance && !qrError) {
                     const canvas = document.getElementById(canvasId);
                     drawQRToCanvas(qrInstance, canvas, state.qrSize);
-                    state.qrEntries.push({
+                    const entry = {
                         canvas,
-                        badgeEl: document.getElementById(badgeId),
+                        nativeBadgeEl: document.getElementById(nativeBadgeId),
+                        jsqrBadgeEl: document.getElementById(jsqrBadgeId),
                         mode: cfg.mode,
                         level: cfg.level,
                         format: active.format
-                    });
+                    };
+                    state.qrEntries.push(entry);
+                    const testBtn = document.getElementById(testBtnId);
+                    if (testBtn) {
+                        testBtn.addEventListener('click', () => testSingleCanvas(entry, true));
+                    }
                 }
             });
         }
@@ -652,55 +686,105 @@
         }
 
         // ============================================================
-        // 4. DÉCODAGE NATIF (CANVAS, CAMÉRA, IMAGE)
+        // 4. DÉCODAGE NATIF & jsQR (CANVAS, CAMÉRA, IMAGE)
         // ============================================================
-        async function testAllCanvases() {
-            if (!state.barcodeDetectorInstance) {
-                state.qrEntries.forEach(entry => {
-                    entry.badgeEl.className = "w-full mt-3 text-xs font-medium py-1.5 px-3 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30";
-                    entry.badgeEl.textContent = "⚠️ API BarcodeDetector non supportée";
-                });
-                showToast("BarcodeDetector n'est pas disponible sur ce navigateur.");
-                return;
-            }
-
-            let successCount = 0;
-            for (const entry of state.qrEntries) {
-                try {
-                    const barcodes = await state.barcodeDetectorInstance.detect(entry.canvas);
-                    if (barcodes.length > 0) {
-                        successCount++;
-                        const result = await processDecodedBarcode(barcodes[0]);
-                        entry.badgeEl.className = "w-full mt-3 text-xs font-medium py-1.5 px-3 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30";
-                        entry.badgeEl.textContent = result.integrity
-                            ? "✅ Lu nativement • Données intactes !"
-                            : "✅ Lu nativement (vérifiez le décodage)";
-                    } else {
-                        entry.badgeEl.className = "w-full mt-3 text-xs font-medium py-1.5 px-3 rounded-lg bg-rose-500/15 text-rose-300 border border-rose-500/30";
-                        entry.badgeEl.textContent = "❌ Non lu par BarcodeDetector";
-                    }
-                } catch (err) {
-                    entry.badgeEl.className = "w-full mt-3 text-xs font-medium py-1.5 px-3 rounded-lg bg-rose-500/15 text-rose-300 border border-rose-500/30";
-                    entry.badgeEl.textContent = `❌ Erreur : ${err.message}`;
-                }
-            }
-            showToast(`Test terminé : ${successCount}/${state.qrEntries.length} QR codes lus nativement.`);
+        function setBadgeStatus(el, label, status, detail) {
+            const styles = {
+                ok: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
+                warn: "bg-amber-500/15 text-amber-300 border-amber-500/30",
+                fail: "bg-rose-500/15 text-rose-300 border-rose-500/30",
+                na: "bg-slate-800/70 text-slate-400 border-slate-700/70"
+            };
+            el.className = `w-full text-xs font-medium py-1.5 px-3 rounded-lg border flex items-center justify-between gap-2 ${styles[status] || styles.na}`;
+            el.innerHTML = `<span class="truncate">${label}</span><span class="font-mono text-[11px] shrink-0">${detail}</span>`;
         }
 
-        /** Analyse un résultat de BarcodeDetector, tente Base64 puis Binaire brut + décompression */
-        async function processDecodedBarcode(barcode) {
-            const rawStr = barcode.rawValue || '';
-            const statusBadge = document.getElementById('scanStatusBadge');
-            const textOutput = document.getElementById('decodedTextOutput');
-            const rawOutput = document.getElementById('decodedRawOutput');
-            const metaMethod = document.getElementById('decodedMetaMethod');
-            const metaIntegrity = document.getElementById('decodedMetaIntegrity');
+        function decodeWithJsQRFromCanvas(canvas) {
+            const ctx = canvas.getContext('2d', { willReadFrequently: true });
+            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            return window.jsQR(imageData.data, imageData.width, imageData.height, {
+                inversionAttempts: 'attemptBoth'
+            });
+        }
 
+        async function testSingleCanvas(entry, updateMainPanel = false) {
+            let nativeOk = false;
+            let jsqrOk = false;
+
+            // 1. Test Natif (BarcodeDetector)
+            if (!state.barcodeDetectorInstance) {
+                setBadgeStatus(entry.nativeBadgeEl, 'Natif (BarcodeDetector)', 'na', 'Non supporté');
+            } else {
+                const t0 = performance.now();
+                try {
+                    const barcodes = await state.barcodeDetectorInstance.detect(entry.canvas);
+                    const dt = (performance.now() - t0).toFixed(1);
+                    if (barcodes.length > 0) {
+                        const result = await analyzeDecodedPayload(barcodes[0].rawValue || '', null, `Natif • ${dt} ms`, updateMainPanel);
+                        nativeOk = true;
+                        setBadgeStatus(
+                            entry.nativeBadgeEl,
+                            'Natif (BarcodeDetector)',
+                            result.integrity ? 'ok' : 'warn',
+                            result.integrity ? `✓ OK (${dt} ms)` : `Lu (${dt} ms)`
+                        );
+                    } else {
+                        setBadgeStatus(entry.nativeBadgeEl, 'Natif (BarcodeDetector)', 'fail', `✗ Échec (${dt} ms)`);
+                    }
+                } catch (err) {
+                    setBadgeStatus(entry.nativeBadgeEl, 'Natif (BarcodeDetector)', 'fail', '✗ Erreur');
+                }
+            }
+
+            // 2. Test Librairie (jsQR)
+            if (typeof window.jsQR !== 'function') {
+                setBadgeStatus(entry.jsqrBadgeEl, 'Librairie (jsQR)', 'na', 'Non chargé');
+            } else {
+                const t0 = performance.now();
+                try {
+                    const code = decodeWithJsQRFromCanvas(entry.canvas);
+                    const dt = (performance.now() - t0).toFixed(1);
+                    if (code) {
+                        // Utiliser binaryData pour ne pas corrompre les octets compressés en mode binaire
+                        const binaryBytes = code.binaryData ? new Uint8Array(code.binaryData) : null;
+                        const result = await analyzeDecodedPayload(code.data || '', binaryBytes, `jsQR • ${dt} ms`, updateMainPanel && !nativeOk);
+                        jsqrOk = true;
+                        setBadgeStatus(
+                            entry.jsqrBadgeEl,
+                            'Librairie (jsQR)',
+                            result.integrity ? 'ok' : 'warn',
+                            result.integrity ? `✓ OK (${dt} ms)` : `Lu (${dt} ms)`
+                        );
+                    } else {
+                        setBadgeStatus(entry.jsqrBadgeEl, 'Librairie (jsQR)', 'fail', `✗ Échec (${dt} ms)`);
+                    }
+                } catch (err) {
+                    setBadgeStatus(entry.jsqrBadgeEl, 'Librairie (jsQR)', 'fail', '✗ Erreur');
+                }
+            }
+
+            return { nativeOk, jsqrOk };
+        }
+
+        async function testAllCanvases() {
+            let nativeSuccess = 0;
+            let jsqrSuccess = 0;
+            for (const entry of state.qrEntries) {
+                const res = await testSingleCanvas(entry, false);
+                if (res.nativeOk) nativeSuccess++;
+                if (res.jsqrOk) jsqrSuccess++;
+            }
+            const total = state.qrEntries.length;
+            showToast(`Comparaison terminée : Natif ${nativeSuccess}/${total} • jsQR ${jsqrSuccess}/${total}`);
+        }
+
+        /** Analyse un payload (string ou Uint8Array binaryData), tente Base64 puis Binaire brut + décompression */
+        async function analyzeDecodedPayload(rawStr, binaryBytes, engineLabel, updateUI = true) {
             const expectedText = inputTextEl.value;
-            let decodedInfo = { ok: false, method: 'Inconnue', text: rawStr, integrity: false };
+            let decodedInfo = { ok: false, method: 'Inconnue', text: rawStr, integrity: false, rawPreview: '' };
 
             // 1) Tentative en tant que Base64 compressé
-            if (/^[A-Za-z0-9+/]+={0,2}$/.test(rawStr) && rawStr.length % 4 === 0) {
+            if (rawStr && /^[A-Za-z0-9+/]+={0,2}$/.test(rawStr) && rawStr.length % 4 === 0) {
                 try {
                     const bytes = base64ToUint8(rawStr);
                     const dec = await tryAutoDecompress(bytes);
@@ -709,55 +793,87 @@
                             ok: true,
                             method: `Base64 + ${dec.format}`,
                             text: dec.text,
-                            integrity: dec.text === expectedText
+                            integrity: dec.text === expectedText,
+                            rawPreview: `[Base64, ${rawStr.length} car.] ${rawStr.slice(0, 120)}${rawStr.length > 120 ? '...' : ''}`
                         };
-                        rawOutput.textContent = `[Base64, ${rawStr.length} car.] ${rawStr.slice(0, 120)}${rawStr.length > 120 ? '...' : ''}`;
                     }
                 } catch (e) {}
             }
 
-            // 2) Tentative en tant que Binaire brut 8-bit compressé
+            // 2) Tentative en tant que Binaire brut 8-bit compressé (priorité à binaryData de jsQR si présent)
             if (!decodedInfo.ok) {
-                const rawBytes = new Uint8Array(rawStr.length);
-                for (let i = 0; i < rawStr.length; i++) {
-                    rawBytes[i] = rawStr.charCodeAt(i) & 0xFF;
-                }
-                const dec = await tryAutoDecompress(rawBytes);
+                const bytes = binaryBytes && binaryBytes.length > 0
+                    ? binaryBytes
+                    : Uint8Array.from(rawStr, ch => ch.charCodeAt(0) & 0xFF);
+
+                const dec = await tryAutoDecompress(bytes);
                 if (dec.ok) {
                     decodedInfo = {
                         ok: true,
                         method: `Binaire brut + ${dec.format}`,
                         text: dec.text,
-                        integrity: dec.text === expectedText
+                        integrity: dec.text === expectedText,
+                        rawPreview: `[Hex, ${bytes.length} octets] ${bytesToHex(bytes, 80)}`
                     };
+                } else {
+                    decodedInfo.rawPreview = `[Hex, ${bytes.length} octets] ${bytesToHex(bytes, 80)}`;
                 }
-                rawOutput.textContent = `[Hex, ${rawBytes.length} octets] ${bytesToHex(rawBytes, 80)}`;
             }
 
-            // Mise à jour de l'UI
-            if (decodedInfo.ok) {
-                statusBadge.className = "text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30";
-                statusBadge.textContent = "Décompressé !";
-                textOutput.textContent = decodedInfo.text;
-            } else {
-                statusBadge.className = "text-xs font-medium px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30";
-                statusBadge.textContent = "Lu (brut)";
-                textOutput.textContent = rawStr || "(contenu binaire non UTF-8)";
-            }
+            if (updateUI) {
+                const statusBadge = document.getElementById('scanStatusBadge');
+                const textOutput = document.getElementById('decodedTextOutput');
+                const rawOutput = document.getElementById('decodedRawOutput');
+                const metaEngine = document.getElementById('decodedMetaEngine');
+                const metaMethod = document.getElementById('decodedMetaMethod');
+                const metaIntegrity = document.getElementById('decodedMetaIntegrity');
 
-            metaMethod.textContent = decodedInfo.method;
-            if (decodedInfo.integrity) {
-                metaIntegrity.className = "mt-1 p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-xs font-mono text-emerald-300";
-                metaIntegrity.textContent = "✅ 100% identique au texte source";
-            } else if (decodedInfo.ok) {
-                metaIntegrity.className = "mt-1 p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-xs font-mono text-amber-300";
-                metaIntegrity.textContent = "⚠️ Différent du texte source actuel";
-            } else {
-                metaIntegrity.className = "mt-1 p-2.5 rounded-lg bg-slate-950 border border-slate-800 text-xs font-mono text-slate-400";
-                metaIntegrity.textContent = "Non vérifié";
+                if (decodedInfo.ok) {
+                    statusBadge.className = "text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30";
+                    statusBadge.textContent = "Décompressé !";
+                    textOutput.textContent = decodedInfo.text;
+                } else {
+                    statusBadge.className = "text-xs font-medium px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30";
+                    statusBadge.textContent = "Lu (brut)";
+                    textOutput.textContent = rawStr || "(contenu binaire non UTF-8)";
+                }
+
+                metaEngine.textContent = engineLabel;
+                metaMethod.textContent = decodedInfo.method;
+                rawOutput.textContent = decodedInfo.rawPreview;
+
+                if (decodedInfo.integrity) {
+                    metaIntegrity.className = "mt-1 p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-xs font-mono text-emerald-300";
+                    metaIntegrity.textContent = "✅ 100% identique";
+                } else if (decodedInfo.ok) {
+                    metaIntegrity.className = "mt-1 p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-xs font-mono text-amber-300";
+                    metaIntegrity.textContent = "⚠️ Différent";
+                } else {
+                    metaIntegrity.className = "mt-1 p-2.5 rounded-lg bg-slate-950 border border-slate-800 text-xs font-mono text-slate-400";
+                    metaIntegrity.textContent = "Non vérifié";
+                }
             }
 
             return decodedInfo;
+        }
+
+        function drawPolygonOverlay(points, color) {
+            const overlay = document.getElementById('overlayCanvas');
+            const video = document.getElementById('cameraVideo');
+            if (!video.videoWidth || !video.videoHeight) return;
+            overlay.width = video.videoWidth;
+            overlay.height = video.videoHeight;
+            overlay.classList.remove('hidden');
+            const ctx = overlay.getContext('2d');
+            ctx.clearRect(0, 0, overlay.width, overlay.height);
+            if (!points || points.length < 4) return;
+            ctx.beginPath();
+            ctx.moveTo(points[0].x, points[0].y);
+            for (let i = 1; i < points.length; i++) ctx.lineTo(points[i].x, points[i].y);
+            ctx.closePath();
+            ctx.lineWidth = 4;
+            ctx.strokeStyle = color;
+            ctx.stroke();
         }
 
         // Caméra temps réel
@@ -781,8 +897,8 @@
                 showToast("getUserMedia n'est pas disponible sur ce navigateur.");
                 return;
             }
-            if (!state.barcodeDetectorInstance) {
-                showToast("BarcodeDetector n'est pas supporté sur ce navigateur.");
+            if (state.scannerEngine === 'native' && !state.barcodeDetectorInstance) {
+                showToast("BarcodeDetector n'est pas supporté. Passez en mode jsQR ou Comparaison.");
                 return;
             }
 
@@ -826,6 +942,8 @@
             const video = document.getElementById('cameraVideo');
             video.classList.add('hidden');
             video.srcObject = null;
+            const overlay = document.getElementById('overlayCanvas');
+            overlay.classList.add('hidden');
             document.getElementById('cameraPlaceholder').classList.remove('hidden');
             document.getElementById('scanOverlay').classList.add('hidden');
             document.getElementById('btnStartCamera').classList.remove('hidden');
@@ -838,38 +956,127 @@
                 state.scanLoopId = requestAnimationFrame(scanCameraLoop);
                 return;
             }
-            try {
-                const barcodes = await state.barcodeDetectorInstance.detect(video);
-                if (barcodes.length > 0) {
-                    await processDecodedBarcode(barcodes[0]);
-                    showToast("QR Code détecté via la caméra !");
-                }
-            } catch (e) {}
+
+            let detected = false;
+            const useNative = (state.scannerEngine === 'native' || state.scannerEngine === 'both') && state.barcodeDetectorInstance;
+            const useJsQR = (state.scannerEngine === 'jsqr' || state.scannerEngine === 'both') && typeof window.jsQR === 'function';
+
+            if (useNative) {
+                try {
+                    const t0 = performance.now();
+                    const barcodes = await state.barcodeDetectorInstance.detect(video);
+                    if (barcodes.length > 0) {
+                        const dt = (performance.now() - t0).toFixed(1);
+                        detected = true;
+                        drawPolygonOverlay(barcodes[0].cornerPoints, '#10b981');
+                        await analyzeDecodedPayload(barcodes[0].rawValue || '', null, `Natif • ${dt} ms`, true);
+                    }
+                } catch (e) {}
+            }
+
+            if (useJsQR && !detected) {
+                try {
+                    const hc = state.hiddenCanvas;
+                    if (hc.width !== video.videoWidth || hc.height !== video.videoHeight) {
+                        hc.width = video.videoWidth;
+                        hc.height = video.videoHeight;
+                    }
+                    const ctx = hc.getContext('2d', { willReadFrequently: true });
+                    ctx.drawImage(video, 0, 0, hc.width, hc.height);
+                    const t0 = performance.now();
+                    const code = decodeWithJsQRFromCanvas(hc);
+                    if (code) {
+                        const dt = (performance.now() - t0).toFixed(1);
+                        detected = true;
+                        const loc = code.location;
+                        if (loc) {
+                            drawPolygonOverlay([loc.topLeftCorner, loc.topRightCorner, loc.bottomRightCorner, loc.bottomLeftCorner], '#6366f1');
+                        }
+                        const bin = code.binaryData ? new Uint8Array(code.binaryData) : null;
+                        await analyzeDecodedPayload(code.data || '', bin, `jsQR • ${dt} ms`, true);
+                    }
+                } catch (e) {}
+            }
+
+            if (!detected) {
+                const overlay = document.getElementById('overlayCanvas');
+                const ctx = overlay.getContext('2d');
+                ctx.clearRect(0, 0, overlay.width, overlay.height);
+            }
+
             state.scanLoopId = requestAnimationFrame(scanCameraLoop);
         }
 
-        // Import d'image
-        async function handleImageUpload(e) {
-            const file = e.target.files?.[0];
+        // Import d'image (clic ou drag & drop)
+        async function processImageFile(file) {
             if (!file) return;
-            if (!state.barcodeDetectorInstance) {
-                showToast("BarcodeDetector n'est pas supporté sur ce navigateur.");
-                return;
-            }
             try {
                 const bitmap = await createImageBitmap(file);
-                const barcodes = await state.barcodeDetectorInstance.detect(bitmap);
-                if (barcodes.length > 0) {
-                    await processDecodedBarcode(barcodes[0]);
-                    showToast("QR Code lu depuis l'image importée !");
-                } else {
-                    showToast("Aucun QR Code détecté dans cette image.");
+                const hc = state.hiddenCanvas;
+                hc.width = bitmap.width;
+                hc.height = bitmap.height;
+                const ctx = hc.getContext('2d', { willReadFrequently: true });
+                ctx.drawImage(bitmap, 0, 0);
+
+                let found = false;
+                if ((state.scannerEngine === 'native' || state.scannerEngine === 'both') && state.barcodeDetectorInstance) {
+                    const t0 = performance.now();
+                    const barcodes = await state.barcodeDetectorInstance.detect(bitmap);
+                    if (barcodes.length > 0) {
+                        const dt = (performance.now() - t0).toFixed(1);
+                        await analyzeDecodedPayload(barcodes[0].rawValue || '', null, `Natif • ${dt} ms`, true);
+                        found = true;
+                    }
                 }
+                if (!found && (state.scannerEngine === 'jsqr' || state.scannerEngine === 'both') && typeof window.jsQR === 'function') {
+                    const t0 = performance.now();
+                    const code = decodeWithJsQRFromCanvas(hc);
+                    if (code) {
+                        const dt = (performance.now() - t0).toFixed(1);
+                        const bin = code.binaryData ? new Uint8Array(code.binaryData) : null;
+                        await analyzeDecodedPayload(code.data || '', bin, `jsQR • ${dt} ms`, true);
+                        found = true;
+                    }
+                }
+                showToast(found ? "QR Code lu depuis l'image !" : "Aucun QR Code détecté dans cette image.");
             } catch (err) {
                 showToast(`Erreur lecture image : ${err.message}`);
             }
+        }
+
+        async function handleImageUpload(e) {
+            const file = e.target.files?.[0];
+            await processImageFile(file);
             e.target.value = '';
         }
+
+        // Sélecteur de moteur de scan
+        document.querySelectorAll('.engine-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.scannerEngine = btn.dataset.engine;
+                document.querySelectorAll('.engine-btn').forEach(b => {
+                    b.className = b === btn
+                        ? 'engine-btn px-2.5 py-1 rounded-lg bg-indigo-600 text-white font-medium transition cursor-pointer'
+                        : 'engine-btn px-2.5 py-1 rounded-lg text-slate-400 hover:text-white transition cursor-pointer';
+                });
+            });
+        });
+
+        // Support Drag & Drop sur la zone vidéo
+        const videoWrapper = document.getElementById('videoWrapper');
+        videoWrapper.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            videoWrapper.classList.add('border-indigo-500');
+        });
+        videoWrapper.addEventListener('dragleave', () => {
+            videoWrapper.classList.remove('border-indigo-500');
+        });
+        videoWrapper.addEventListener('drop', (e) => {
+            e.preventDefault();
+            videoWrapper.classList.remove('border-indigo-500');
+            const file = e.dataTransfer?.files?.[0];
+            if (file && file.type.startsWith('image/')) processImageFile(file);
+        });
 
         // ============================================================
         // ÉVÉNEMENTS & INITIALISATION
