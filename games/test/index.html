@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>WebRTC P2P Chat — SDP Filtré + TURN + QR Compressé</title>
+  <title>WebRTC P2P Chat — SDP Binaire Compressé &amp; QR Basse Densité</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -108,7 +108,7 @@
     .modal {
       position: fixed;
       inset: 0;
-      background: rgba(2, 6, 23, 0.84);
+      background: rgba(2, 6, 23, 0.86);
       display: none;
       align-items: center;
       justify-content: center;
@@ -134,13 +134,13 @@
 
     .qr-canvas-wrap {
       background: #ffffff;
-      padding: 0.75rem;
+      padding: 16px;
       border-radius: 0.5rem;
       display: flex;
       align-items: center;
       justify-content: center;
-      min-height: 296px;
-      min-width: 296px;
+      min-height: 312px;
+      min-width: 312px;
     }
 
     .scan-box {
@@ -159,8 +159,8 @@
     #scan-video { width: 100%; height: 100%; object-fit: cover; display: block; }
     .scan-frame {
       position: absolute;
-      width: 62%;
-      height: 62%;
+      width: 65%;
+      height: 65%;
       border: 2px solid rgba(56, 189, 248, 0.85);
       border-radius: 0.5rem;
       box-shadow: 0 0 0 9999px rgba(2, 6, 23, 0.35);
@@ -196,7 +196,7 @@
     .stat-value { font-family: var(--mono); font-size: 0.88rem; font-weight: 600; margin-top: 0.2rem; word-break: break-all; }
 
     #log-container {
-      height: 220px;
+      height: 240px;
       overflow-y: auto;
       background-color: #020617;
       border: 1px solid var(--border);
@@ -223,8 +223,8 @@
   <div class="container">
     <header>
       <div>
-        <h1>WebRTC P2P Chat (Filtrage SDP + TURN + QR Compressé)</h1>
-        <p>Suppression mDNS/doublons avant compression, QR v1..25 et réassemblage multi-part.</p>
+        <h1>WebRTC P2P Chat (SDP Binaire Compressé &amp; QR Basse Densité)</h1>
+        <p>Élagage SDP, <code>deflate-raw</code> binaire, trames courtes <code>[0xA5,0x5A,...]</code> (sans Base64 dans le QR).</p>
       </div>
       <div class="btn-row">
         <button id="btn-reset" class="secondary" type="button">Réinitialiser la session</button>
@@ -276,8 +276,8 @@
       </div>
       <div class="checks-row">
         <label class="check-item"><input id="filter-mdns" type="checkbox" checked> Exclure mDNS (.local)</label>
-        <label class="check-item"><input id="filter-host" type="checkbox"> Exclure candidats host</label>
-        <label class="check-item"><input id="filter-ipv6" type="checkbox"> Exclure IPv6</label>
+        <label class="check-item"><input id="filter-host" type="checkbox" checked> Exclure candidats host</label>
+        <label class="check-item"><input id="filter-ipv6" type="checkbox" checked> Exclure IPv6</label>
       </div>
       <div class="btn-row">
         <button id="btn-apply-config" class="secondary" type="button">Enregistrer la config ICE</button>
@@ -293,13 +293,13 @@
           <div class="btn-row">
             <button id="btn-create-offer" type="button">Générer l'offre Base64</button>
             <button id="btn-copy-offer" class="secondary" type="button" disabled>Copier</button>
-            <button id="btn-qr-offer" class="secondary" type="button" disabled>QR Offre</button>
+            <button id="btn-qr-offer" class="secondary" type="button" disabled>QR Binaire Offre</button>
           </div>
-          <label for="offer-output">Offre SDP encodée :</label>
+          <label for="offer-output">Offre SDP encodée (copier-coller) :</label>
           <textarea id="offer-output" rows="3" readonly placeholder="Cliquez sur « Générer l'offre Base64 »..."></textarea>
         </div>
         <div class="field-group">
-          <label for="answer-input">Réponse SDP Base64 reçue :</label>
+          <label for="answer-input">Réponse SDP reçue :</label>
           <textarea id="answer-input" rows="3" placeholder="Collez ou scannez la réponse..."></textarea>
           <div class="btn-row">
             <button id="btn-set-answer" type="button" disabled>Valider la réponse</button>
@@ -311,17 +311,17 @@
       <section class="card" aria-labelledby="title-answer">
         <h2 id="title-answer">2. Utilisateur 2 (Invité) <span class="badge">Réponse</span></h2>
         <div class="field-group">
-          <label for="offer-input">Offre SDP Base64 reçue :</label>
+          <label for="offer-input">Offre SDP reçue :</label>
           <textarea id="offer-input" rows="3" placeholder="Collez ou scannez l'offre..."></textarea>
           <div class="btn-row">
             <button id="btn-scan-offer" class="secondary" type="button">Scanner QR Offre</button>
             <button id="btn-create-answer" type="button">Générer la réponse Base64</button>
             <button id="btn-copy-answer" class="secondary" type="button" disabled>Copier</button>
-            <button id="btn-qr-answer" class="secondary" type="button" disabled>QR Réponse</button>
+            <button id="btn-qr-answer" class="secondary" type="button" disabled>QR Binaire Réponse</button>
           </div>
         </div>
         <div class="field-group">
-          <label for="answer-output">Réponse SDP encodée :</label>
+          <label for="answer-output">Réponse SDP encodée (copier-coller) :</label>
           <textarea id="answer-output" rows="3" readonly placeholder="La réponse apparaîtra ici..."></textarea>
         </div>
       </section>
@@ -349,7 +349,7 @@
       </div>
       <div class="field-group">
         <div style="display:flex; justify-content:space-between; align-items:center;">
-          <label for="log-container">Journal ICE, paires &amp; événements :</label>
+          <label for="log-container">Journal ICE, compression &amp; événements :</label>
           <button id="btn-clear-logs" class="secondary" type="button" style="padding:0.25rem 0.6rem; font-size:0.75rem;">Effacer</button>
         </div>
         <div id="log-container" role="log"></div>
@@ -361,11 +361,11 @@
   <div id="qr-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="qr-title">
     <div class="modal-dialog">
       <div class="modal-header">
-        <h2 id="qr-title">QR Code SDP</h2>
+        <h2 id="qr-title">QR Code Binaire</h2>
         <button id="btn-qr-close" class="secondary" type="button" style="padding:0.35rem 0.7rem;">Fermer</button>
       </div>
       <div class="qr-canvas-wrap">
-        <canvas id="qr-canvas" width="320" height="320"></canvas>
+        <canvas id="qr-canvas" width="280" height="280"></canvas>
       </div>
       <div id="qr-meta" class="modal-meta"></div>
       <div class="btn-row">
@@ -403,76 +403,116 @@
       "use strict";
 
       /**
-       * Filtre les lignes a=candidate: du SDP pour retirer mDNS, doublons et candidats optionnels
-       * tout en conservant les relais TURN (typ relay).
+       * 1. Élagage SDP agressif pour DataChannel + ICE.
        */
-      function filterSessionDescription(desc, opts) {
-        const lines = desc.sdp.split(/\r?\n/);
-        const seenCandidates = new Set();
-        const filtered = [];
-        let removed = 0;
+      function stripSdpForQr(sdp) {
+        const keepPrefixes = [
+          "v=", "o=", "s=", "t=", "m=application", "c=IN",
+          "a=ice-ufrag:", "a=ice-pwd:", "a=fingerprint:", "a=setup:",
+          "a=mid:", "a=sctp-port:", "a=max-message-size:", "a=candidate:"
+        ];
+        return sdp
+          .split(/\r?\n/)
+          .filter((line) => keepPrefixes.some((p) => line.startsWith(p)))
+          .join("\n");
+      }
 
-        for (const line of lines) {
-          if (!line.startsWith("a=candidate:")) {
-            filtered.push(line);
-            continue;
-          }
+      /**
+       * 2. Compression maximale native (deflate-raw) -> Uint8Array binaire.
+       */
+      async function compressSdpToBinary(sdpDesc) {
+        const compact = JSON.stringify({
+          t: sdpDesc.type === "offer" ? 0 : 1,
+          s: stripSdpForQr(sdpDesc.sdp)
+        });
+        const rawBytes = new TextEncoder().encode(compact);
 
-          const isRelay = /\styp\s+relay\b/i.test(line);
-          const isHost = /\styp\s+host\b/i.test(line);
-          const isMdns = /\.local\b/i.test(line);
-          const parts = line.split(/\s+/);
-          const addr = parts[4] || "";
-          const isIpv6 = addr.includes(":");
-
-          if (seenCandidates.has(line)) { removed++; continue; }
-          if (!isRelay && opts.excludeMdns && isMdns) { removed++; continue; }
-          if (!isRelay && opts.excludeHost && isHost) { removed++; continue; }
-          if (!isRelay && opts.excludeIpv6 && isIpv6) { removed++; continue; }
-
-          seenCandidates.add(line);
-          filtered.push(line);
+        if (typeof CompressionStream === "function") {
+          const cs = new CompressionStream("deflate-raw");
+          const writer = cs.writable.getWriter();
+          writer.write(rawBytes);
+          writer.close();
+          const compBytes = new Uint8Array(await new Response(cs.readable).arrayBuffer());
+          const out = new Uint8Array(1 + compBytes.length);
+          out[0] = 0x01;
+          out.set(compBytes, 1);
+          return { rawBytes, compressedBytes: out, method: "deflate-raw" };
         }
 
+        const out = new Uint8Array(1 + rawBytes.length);
+        out[0] = 0x00;
+        out.set(rawBytes, 1);
+        return { rawBytes, compressedBytes: out, method: "raw" };
+      }
+
+      /**
+       * 3. Découpage en trames binaires courtes (faible densité QR, ~120 octets/QR).
+       *    En-tête : [0xA5, 0x5A, sid0, sid1, partIndex, partTotal, ...payload]
+       */
+      function packBinaryQrFrames(compressedBytes, maxChunkBytes = 120) {
+        const sid = crypto.getRandomValues(new Uint8Array(2));
+        const total = Math.max(1, Math.ceil(compressedBytes.length / maxChunkBytes));
+        const frames = [];
+
+        for (let i = 0; i < total; i++) {
+          const slice = compressedBytes.subarray(i * maxChunkBytes, (i + 1) * maxChunkBytes);
+          const frame = new Uint8Array(6 + slice.length);
+          frame[0] = 0xa5;
+          frame[1] = 0x5a;
+          frame[2] = sid[0];
+          frame[3] = sid[1];
+          frame[4] = i;
+          frame[5] = total;
+          frame.set(slice, 6);
+          frames.push(frame);
+        }
+        return frames;
+      }
+
+      /**
+       * 4. Réassemblage & décompression inverse depuis les trames binaires.
+       */
+      async function unpackBinaryQrFrames(framesMap, sidHex, total) {
+        const chunks = [];
+        let totalLen = 0;
+        for (let i = 0; i < total; i++) {
+          const part = framesMap.get(`${sidHex}:${i}`);
+          if (!part) return null;
+          chunks.push(part);
+          totalLen += part.length;
+        }
+
+        const merged = new Uint8Array(totalLen);
+        let offset = 0;
+        for (const c of chunks) {
+          merged.set(c, offset);
+          offset += c.length;
+        }
+
+        const flag = merged[0];
+        const body = merged.subarray(1);
+        let jsonStr;
+
+        if (flag === 0x01 && typeof DecompressionStream === "function") {
+          const ds = new DecompressionStream("deflate-raw");
+          const writer = ds.writable.getWriter();
+          writer.write(body);
+          writer.close();
+          jsonStr = new TextDecoder().decode(await new Response(ds.readable).arrayBuffer());
+        } else {
+          jsonStr = new TextDecoder().decode(body);
+        }
+
+        const parsed = JSON.parse(jsonStr);
         return {
-          desc: { type: desc.type, sdp: filtered.join("\r\n") },
-          removed,
-          kept: seenCandidates.size
+          type: parsed.t === 0 ? "offer" : "answer",
+          sdp: parsed.s.replace(/\n/g, "\r\n") + "\r\n"
         };
       }
 
-      async function compressSdpPayload(base64Sdp) {
-        const cleaned = base64Sdp.trim();
-        if (typeof CompressionStream === "function") {
-          try {
-            const bytes = new TextEncoder().encode(cleaned);
-            const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream("deflate-raw"));
-            const compressed = new Uint8Array(await new Response(stream).arrayBuffer());
-            let bin = "";
-            for (let i = 0; i < compressed.length; i++) bin += String.fromCharCode(compressed[i]);
-            const b64url = btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-            const candidate = "Z:" + b64url;
-            if (candidate.length < cleaned.length) return candidate;
-          } catch {}
-        }
-        return "R:" + cleaned;
-      }
-
-      async function decompressSdpPayload(payload) {
-        const str = String(payload || "").trim();
-        if (str.startsWith("Z:") && typeof DecompressionStream === "function") {
-          const b64 = str.slice(2).replace(/-/g, "+").replace(/_/g, "/");
-          const pad = b64.length % 4 === 0 ? "" : "=".repeat(4 - (b64.length % 4));
-          const bin = atob(b64 + pad);
-          const bytes = new Uint8Array(bin.length);
-          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-          const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
-          return new TextDecoder().decode(await new Response(stream).arrayBuffer());
-        }
-        if (str.startsWith("R:")) return str.slice(2);
-        return str;
-      }
-
+      /**
+       * Générateur QR Code binaire (mode Byte, ECC-L, versions 1..12) avec zone calme large.
+       */
       const QRCodeGenerator = (() => {
         const EXP = new Uint8Array(512);
         const LOG = new Uint8Array(256);
@@ -501,9 +541,7 @@
           msg.set(data);
           for (let i = 0; i < data.length; i++) {
             const coef = msg[i];
-            if (coef !== 0) {
-              for (let j = 0; j < poly.length; j++) msg[i + j] ^= gfMul(poly[j], coef);
-            }
+            if (coef !== 0) for (let j = 0; j < poly.length; j++) msg[i + j] ^= gfMul(poly[j], coef);
           }
           return msg.slice(data.length);
         }
@@ -512,18 +550,15 @@
           null,
           [19, 7, 1], [34, 10, 1], [55, 15, 1], [80, 20, 1], [108, 26, 1],
           [136, 18, 2], [156, 20, 2], [194, 24, 2], [232, 30, 2], [274, 18, 4],
-          [324, 20, 4], [370, 24, 4], [428, 26, 4], [461, 30, 4], [523, 22, 6],
-          [589, 24, 6], [647, 28, 6], [721, 30, 6], [795, 28, 7], [861, 28, 8],
-          [932, 28, 8], [1006, 30, 8], [1094, 30, 9], [1174, 30, 9], [1276, 26, 10]
+          [324, 20, 4], [370, 24, 4]
         ];
-
         const byteCapacity = (v) => SPEC_L[v][0] - (v < 10 ? 2 : 3);
 
         function getAlignmentCenters(version) {
           if (version === 1) return [];
           const intervals = Math.floor(version / 7) + 2;
           const size = version * 4 + 17;
-          const step = version === 32 ? 26 : Math.ceil((size - 13) / (intervals - 1) / 2) * 2;
+          const step = Math.ceil((size - 13) / (intervals - 1) / 2) * 2;
           const coords = [6];
           for (let i = intervals - 1; i >= 1; i--) coords.unshift(size - 7 - (intervals - 1 - i) * step);
           return coords;
@@ -531,10 +566,10 @@
 
         function buildMatrix(bytes) {
           let version = 0;
-          for (let v = 1; v <= 25; v++) {
+          for (let v = 1; v <= 12; v++) {
             if (bytes.length <= byteCapacity(v)) { version = v; break; }
           }
-          if (!version) throw new Error(`Fragment trop long (${bytes.length} octets).`);
+          if (!version) throw new Error(`Trame binaire trop longue (${bytes.length} octets).`);
 
           const [totalData, ecLen, blocks] = SPEC_L[version];
           const size = version * 4 + 17;
@@ -646,44 +681,46 @@
           return { matrix, size, version };
         }
 
-        function drawToCanvas(canvas, text) {
-          const bytes = new TextEncoder().encode(text);
-          const { matrix, size, version } = buildMatrix(bytes);
-          const quiet = 4;
+        function drawBinaryFrame(canvas, frameBytes) {
+          const { matrix, size, version } = buildMatrix(frameBytes);
+          const quiet = 6;
           const total = size + quiet * 2;
-          const scale = Math.max(2, Math.floor(420 / total));
+          const scale = Math.max(4, Math.floor(360 / total));
           const drawSize = total * scale;
           canvas.width = drawSize;
           canvas.height = drawSize;
           const ctx = canvas.getContext("2d");
+          ctx.imageSmoothingEnabled = false;
           ctx.fillStyle = "#ffffff";
           ctx.fillRect(0, 0, drawSize, drawSize);
-          ctx.fillStyle = "#0f172a";
+          ctx.fillStyle = "#000000";
           for (let r = 0; r < size; r++) {
             for (let c = 0; c < size; c++) {
               if (matrix[r][c] === 1) ctx.fillRect((c + quiet) * scale, (r + quiet) * scale, scale, scale);
             }
           }
-          return { version, bytesLength: bytes.length };
+          return { version, frameBytesLen: frameBytes.length };
         }
 
-        return { drawToCanvas, chunkMaxBytes: 700 };
+        return { drawBinaryFrame };
       })();
 
       const DEFAULT_STUN_SERVERS = [{ urls: "stun:stun.l.google.com:19302" }];
       const STATS_INTERVAL_MS = 1000;
-      const STORAGE_KEY = "webrtc_p2p_turn_config_v2";
+      const STORAGE_KEY = "webrtc_p2p_turn_config_v3";
 
       let pc = null, dataChannel = null, statsTimer = null, lastPairsSnapshot = "";
       let activeRtcConfig = {
         iceServers: DEFAULT_STUN_SERVERS,
         iceTransportPolicy: "all",
         iceGatherTimeoutMs: 8000,
-        filterOpts: { excludeMdns: true, excludeHost: false, excludeIpv6: false }
+        filterOpts: { excludeMdns: true, excludeHost: true, excludeIpv6: true }
       };
 
-      let qrChunks = [], qrIndex = 0, currentQrTitle = "sdp-qrcode";
-      const scanBuckets = new Map();
+      // État SDP & QR binaire
+      let lastLocalDesc = { offer: null, answer: null };
+      let qrFrames = [], qrIndex = 0, currentQrTitle = "sdp-bin-qr", qrStatsText = "";
+      const binaryBuckets = new Map(); // sidHex -> { total, parts: Map<number, Uint8Array> }
       let scanTarget = null, scanStream = null, scanRafId = null, barcodeDetector = null;
 
       const el = {
@@ -754,44 +791,102 @@
 
       const escapeHtml = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-      async function openQrModal(title, base64Sdp) {
+      function filterSessionDescription(desc, opts) {
+        const lines = desc.sdp.split(/\r?\n/);
+        const seen = new Set();
+        const filtered = [];
+        let removed = 0;
+        for (const line of lines) {
+          if (!line.startsWith("a=candidate:")) { filtered.push(line); continue; }
+          const isRelay = /\styp\s+relay\b/i.test(line);
+          const isHost = /\styp\s+host\b/i.test(line);
+          const isMdns = /\.local\b/i.test(line);
+          const addr = (line.split(/\s+/)[4] || "");
+          const isIpv6 = addr.includes(":");
+          if (seen.has(line) || (!isRelay && opts.excludeMdns && isMdns) || (!isRelay && opts.excludeHost && isHost) || (!isRelay && opts.excludeIpv6 && isIpv6)) {
+            removed++;
+            continue;
+          }
+          seen.add(line);
+          filtered.push(line);
+        }
+        return { desc: { type: desc.type, sdp: filtered.join("\r\n") }, removed, kept: seen.size };
+      }
+
+      async function openBinaryQrModal(title, roleKey) {
+        const desc = lastLocalDesc[roleKey];
+        if (!desc) return;
         currentQrTitle = title.toLowerCase().replace(/[^a-z0-9-]+/g, "-");
         el.qrTitle.textContent = title;
         el.qrModal.classList.add("open");
 
-        const compressed = await compressSdpPayload(base64Sdp);
-        const sid = Math.random().toString(36).slice(2, 6);
-        const chunkSize = QRCodeGenerator.chunkMaxBytes;
+        const { rawBytes, compressedBytes, method } = await compressSdpToBinary(desc);
+        const ratio = rawBytes.length ? ((compressedBytes.length / rawBytes.length) * 100).toFixed(1) : "100.0";
+        log(`Compression ${method} (${roleKey}) : ${rawBytes.length} o -> ${compressedBytes.length} o (${ratio}%).`, "ok");
 
-        if (compressed.length <= chunkSize) {
-          qrChunks = [compressed];
-        } else {
-          const total = Math.ceil(compressed.length / chunkSize);
-          qrChunks = [];
-          for (let i = 0; i < total; i++) {
-            qrChunks.push(`Q:${sid}:${i + 1}/${total}:${compressed.slice(i * chunkSize, (i + 1) * chunkSize)}`);
-          }
-        }
+        qrFrames = packBinaryQrFrames(compressedBytes, 120);
         qrIndex = 0;
-        renderCurrentQrChunk(base64Sdp.length, compressed.length);
+        qrStatsText = `${method} ${compressedBytes.length}/${rawBytes.length} o (${ratio}%)`;
+        renderBinaryQrFrame();
       }
 
-      function renderCurrentQrChunk(rawLen, compLen) {
-        const info = QRCodeGenerator.drawToCanvas(el.qrCanvas, qrChunks[qrIndex]);
-        const ratio = rawLen ? Math.round((compLen / rawLen) * 100) : 100;
-        el.qrPageLabel.textContent = `${qrIndex + 1} / ${qrChunks.length}`;
+      function renderBinaryQrFrame() {
+        const frame = qrFrames[qrIndex];
+        const info = QRCodeGenerator.drawBinaryFrame(el.qrCanvas, frame);
+        el.qrPageLabel.textContent = `${qrIndex + 1} / ${qrFrames.length}`;
         el.btnQrPrev.disabled = qrIndex === 0;
-        el.btnQrNext.disabled = qrIndex === qrChunks.length - 1;
-        el.qrMeta.textContent = `Fragment ${qrIndex + 1}/${qrChunks.length} • QR v${info.version} • Compressé ${compLen}/${rawLen} o (${ratio}%)`;
+        el.btnQrNext.disabled = qrIndex === qrFrames.length - 1;
+        el.qrMeta.textContent = `Trame ${qrIndex + 1}/${qrFrames.length} • QR v${info.version} (${info.frameBytesLen} o bin) • ${qrStatsText}`;
       }
 
       function closeQrModal() { el.qrModal.classList.remove("open"); }
 
+      function extractBytesFromBarcode(code) {
+        if (code.rawBytes && code.rawBytes.length) return new Uint8Array(code.rawBytes);
+        const s = code.rawValue || "";
+        const bytes = new Uint8Array(s.length);
+        for (let i = 0; i < s.length; i++) bytes[i] = s.charCodeAt(i) & 0xff;
+        return bytes;
+      }
+
+      async function handleScannedBinaryFrame(code) {
+        const bytes = extractBytesFromBarcode(code);
+        if (bytes.length < 7 || bytes[0] !== 0xa5 || bytes[1] !== 0x5a) {
+          el.scanStatus.textContent = "QR détecté mais en-tête binaire [0xA5,0x5A] absent.";
+          return;
+        }
+        const sidHex = `${bytes[2].toString(16).padStart(2, "0")}${bytes[3].toString(16).padStart(2, "0")}`;
+        const partIndex = bytes[4];
+        const partTotal = bytes[5];
+        const payload = bytes.slice(6);
+
+        if (!binaryBuckets.has(sidHex)) binaryBuckets.set(sidHex, { total: partTotal, map: new Map() });
+        const bucket = binaryBuckets.get(sidHex);
+        bucket.map.set(`${sidHex}:${partIndex}`, payload);
+
+        el.scanStatus.textContent = `Trame ${bucket.map.size}/${partTotal} reçue (sid=${sidHex})...`;
+        if (bucket.map.size < partTotal) return;
+
+        const desc = await unpackBinaryQrFrames(bucket.map, sidHex, partTotal);
+        binaryBuckets.delete(sidHex);
+        const b64 = btoa(JSON.stringify(desc));
+
+        if (scanTarget === "offer") {
+          el.offerInput.value = b64;
+          log(`Offre SDP reconstituée depuis ${partTotal} trames binaires (${b64.length} car. Base64).`, "ok");
+        } else if (scanTarget === "answer") {
+          el.answerInput.value = b64;
+          el.btnSetAnswer.disabled = !pc;
+          log(`Réponse SDP reconstituée depuis ${partTotal} trames binaires (${b64.length} car. Base64).`, "ok");
+        }
+        closeScanModal();
+      }
+
       async function initBarcodeDetector() {
         if ("BarcodeDetector" in window) {
           try {
-            const formats = await BarcodeDetector.getSupportedFormats();
-            if (formats.includes("qr_code")) {
+            const fmts = await BarcodeDetector.getSupportedFormats();
+            if (fmts.includes("qr_code")) {
               barcodeDetector = new BarcodeDetector({ formats: ["qr_code"] });
               return true;
             }
@@ -801,37 +896,10 @@
         return false;
       }
 
-      async function handleScannedChunk(rawValue) {
-        const val = String(rawValue || "").trim();
-        if (!val) return;
-        let assembled = val;
-        if (val.startsWith("Q:")) {
-          const parts = val.split(":");
-          if (parts.length >= 4) {
-            const sid = parts[1];
-            const [idxStr, totalStr] = parts[2].split("/");
-            const idx = Number.parseInt(idxStr, 10);
-            const total = Number.parseInt(totalStr, 10);
-            const data = parts.slice(3).join(":");
-            if (!scanBuckets.has(sid)) scanBuckets.set(sid, { total, map: new Map() });
-            const bucket = scanBuckets.get(sid);
-            bucket.map.set(idx, data);
-            el.scanStatus.textContent = `Fragment ${bucket.map.size}/${total} reçu (${sid})...`;
-            if (bucket.map.size < total) return;
-            assembled = Array.from({ length: total }, (_, i) => bucket.map.get(i + 1) || "").join("");
-            scanBuckets.delete(sid);
-          }
-        }
-        const base64Sdp = await decompressSdpPayload(assembled);
-        if (scanTarget === "offer") { el.offerInput.value = base64Sdp; log("Offre SDP importée via QR.", "ok"); }
-        else if (scanTarget === "answer") { el.answerInput.value = base64Sdp; el.btnSetAnswer.disabled = !pc; log("Réponse SDP importée via QR.", "ok"); }
-        closeScanModal();
-      }
-
       async function openScanModal(target) {
         scanTarget = target;
-        el.scanTitle.textContent = target === "offer" ? "Scanner QR — Offre" : "Scanner QR — Réponse";
-        el.scanStatus.textContent = "Initialisation de la caméra...";
+        el.scanTitle.textContent = target === "offer" ? "Scanner QR Binaire — Offre" : "Scanner QR Binaire — Réponse";
+        el.scanStatus.textContent = "Initialisation caméra...";
         el.scanModal.classList.add("open");
         const hasDetector = await initBarcodeDetector();
         if (!navigator.mediaDevices?.getUserMedia) {
@@ -839,21 +907,24 @@
           return;
         }
         try {
-          scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
+          scanStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
+            audio: false
+          });
           el.scanVideo.srcObject = scanStream;
           await el.scanVideo.play();
           if (!hasDetector) {
             el.scanStatus.textContent = "BarcodeDetector non supporté — utilisez l'import image ou le copier-coller.";
             return;
           }
-          el.scanStatus.textContent = "Caméra active — pointez vers le QR Code...";
+          el.scanStatus.textContent = "Caméra active — présentez le QR Code...";
           const tick = async () => {
             if (!el.scanModal.classList.contains("open")) return;
             try {
               if (el.scanVideo.readyState >= 2 && barcodeDetector) {
                 const codes = await barcodeDetector.detect(el.scanVideo);
-                if (codes?.[0]?.rawValue) {
-                  await handleScannedChunk(codes[0].rawValue);
+                if (codes?.[0]) {
+                  await handleScannedBinaryFrame(codes[0]);
                   if (!el.scanModal.classList.contains("open")) return;
                 }
               }
@@ -899,11 +970,7 @@
             iceServers,
             iceTransportPolicy: policy,
             iceGatherTimeoutMs: timeoutMs,
-            filterOpts: {
-              excludeMdns: el.filterMdns.checked,
-              excludeHost: el.filterHost.checked,
-              excludeIpv6: el.filterIpv6.checked
-            }
+            filterOpts: { excludeMdns: el.filterMdns.checked, excludeHost: el.filterHost.checked, excludeIpv6: el.filterIpv6.checked }
           },
           turnUrls
         };
@@ -939,22 +1006,16 @@
         const { config, turnUrls } = buildRtcConfigFromInputs();
         activeRtcConfig = config;
         saveFormConfig();
-        const flags = [
-          config.filterOpts.excludeMdns ? "-mDNS" : null,
-          config.filterOpts.excludeHost ? "-host" : null,
-          config.filterOpts.excludeIpv6 ? "-IPv6" : null
-        ].filter(Boolean).join(", ") || "aucun filtre";
-
         if (turnUrls.length > 0) {
           el.turnStatusBadge.textContent = `TURN actif (${turnUrls.length} URL)`;
           el.turnStatusBadge.className = "badge ok";
-          el.configSummary.textContent = `${turnUrls.join(" • ")} • ${flags} • ${config.iceGatherTimeoutMs} ms`;
+          el.configSummary.textContent = `${turnUrls.join(" • ")} • ${config.iceGatherTimeoutMs} ms`;
         } else {
           el.turnStatusBadge.textContent = "STUN uniquement";
           el.turnStatusBadge.className = "badge warn";
-          el.configSummary.textContent = `STUN Google actif • ${flags} • ${config.iceGatherTimeoutMs} ms`;
+          el.configSummary.textContent = `STUN Google actif • ${config.iceGatherTimeoutMs} ms`;
         }
-        if (announce) log(`Config ICE & filtres enregistrés (${flags}).`, "info");
+        if (announce) log("Config ICE & filtres enregistrés.", "info");
       }
 
       const encodeSDP = (desc) => btoa(JSON.stringify(desc));
@@ -1014,16 +1075,8 @@
 
       function setupDataChannel(channel) {
         dataChannel = channel;
-        dataChannel.addEventListener("open", () => {
-          log("RTCDataChannel ouvert.", "ok");
-          el.chatSection.classList.add("active");
-          el.chatInput.focus();
-          startStatsPolling();
-        });
-        dataChannel.addEventListener("close", () => {
-          el.chatSection.classList.remove("active");
-          stopStatsPolling();
-        });
+        dataChannel.addEventListener("open", () => { log("RTCDataChannel ouvert.", "ok"); el.chatSection.classList.add("active"); el.chatInput.focus(); startStatsPolling(); });
+        dataChannel.addEventListener("close", () => { el.chatSection.classList.remove("active"); stopStatsPolling(); });
         dataChannel.addEventListener("message", (e) => appendMessage(e.data, "remote"));
       }
 
@@ -1044,11 +1097,7 @@
         el.chatInput.value = "";
       }
 
-      function startStatsPolling() {
-        if (statsTimer || !pc) return;
-        pollStats();
-        statsTimer = setInterval(pollStats, STATS_INTERVAL_MS);
-      }
+      function startStatsPolling() { if (statsTimer || !pc) return; pollStats(); statsTimer = setInterval(pollStats, STATS_INTERVAL_MS); }
       function stopStatsPolling() { if (statsTimer) { clearInterval(statsTimer); statsTimer = null; } }
       const fmtCand = (c) => c ? `[${c.candidateType || "?"}] ${(c.protocol || "?").toUpperCase()} ${c.address || c.ip || "?"}:${c.port || "?"}` : "?";
 
@@ -1092,11 +1141,12 @@
       function cleanupSession(clearUI = true) {
         stopStatsPolling();
         lastPairsSnapshot = "";
-        scanBuckets.clear();
+        binaryBuckets.clear();
+        lastLocalDesc = { offer: null, answer: null };
         if (dataChannel) { try { dataChannel.close(); } catch {} dataChannel = null; }
         if (pc) { try { pc.close(); } catch {} pc = null; }
         if (clearUI) {
-          el.offerOutput.value = ""; el.answerInput.value = ""; el.offerInput.value = ""; el.answerOutput.value = "";
+          el.offerOutput.value = el.answerInput.value = el.offerInput.value = el.answerOutput.value = "";
           el.btnCopyOffer.disabled = el.btnQrOffer.disabled = el.btnSetAnswer.disabled = el.btnCopyAnswer.disabled = el.btnQrAnswer.disabled = true;
           el.chatSection.classList.remove("active"); el.messages.innerHTML = "";
           el.statIceState.textContent = el.statConnState.textContent = "new";
@@ -1113,14 +1163,16 @@
           await waitForIceGathering(pc, activeRtcConfig.iceGatherTimeoutMs);
           await pollStats();
           const filtered = filterSessionDescription(pc.localDescription, activeRtcConfig.filterOpts);
-          log(`Filtrage SDP offre : ${filtered.kept} candidats gardés, ${filtered.removed} retirés.`, "info");
-          el.offerOutput.value = encodeSDP(filtered.desc);
+          lastLocalDesc.offer = filtered.desc;
+          const b64 = encodeSDP(filtered.desc);
+          el.offerOutput.value = b64;
           el.btnCopyOffer.disabled = el.btnQrOffer.disabled = el.btnSetAnswer.disabled = false;
+          log(`Offre prête : ${filtered.kept} candidats gardés (${filtered.removed} retirés), Base64=${b64.length} car.`, "info");
         } catch (err) { log(`Erreur offre : ${err.message}`, "err"); } finally { el.btnCreateOffer.disabled = false; }
       });
 
       el.btnCopyOffer.addEventListener("click", () => copyText(el.offerOutput, el.btnCopyOffer));
-      el.btnQrOffer.addEventListener("click", () => openQrModal("QR Code — Offre", el.offerOutput.value));
+      el.btnQrOffer.addEventListener("click", () => openBinaryQrModal("QR Binaire — Offre", "offer"));
       el.btnScanAnswer.addEventListener("click", () => openScanModal("answer"));
 
       el.btnSetAnswer.addEventListener("click", async () => {
@@ -1144,22 +1196,24 @@
           await waitForIceGathering(pc, activeRtcConfig.iceGatherTimeoutMs);
           await pollStats();
           const filtered = filterSessionDescription(pc.localDescription, activeRtcConfig.filterOpts);
-          log(`Filtrage SDP réponse : ${filtered.kept} candidats gardés, ${filtered.removed} retirés.`, "info");
-          el.answerOutput.value = encodeSDP(filtered.desc);
+          lastLocalDesc.answer = filtered.desc;
+          const b64 = encodeSDP(filtered.desc);
+          el.answerOutput.value = b64;
           el.btnCopyAnswer.disabled = el.btnQrAnswer.disabled = false;
+          log(`Réponse prête : ${filtered.kept} candidats gardés (${filtered.removed} retirés), Base64=${b64.length} car.`, "info");
         } catch (err) { log(`Erreur réponse : ${err.message}`, "err"); } finally { el.btnCreateAnswer.disabled = false; }
       });
 
       el.btnCopyAnswer.addEventListener("click", () => copyText(el.answerOutput, el.btnCopyAnswer));
-      el.btnQrAnswer.addEventListener("click", () => openQrModal("QR Code — Réponse", el.answerOutput.value));
+      el.btnQrAnswer.addEventListener("click", () => openBinaryQrModal("QR Binaire — Réponse", "answer"));
 
-      el.btnQrPrev.addEventListener("click", () => { if (qrIndex > 0) { qrIndex--; renderCurrentQrChunk(el.offerOutput.value.length, qrChunks.join("").length); } });
-      el.btnQrNext.addEventListener("click", () => { if (qrIndex < qrChunks.length - 1) { qrIndex++; renderCurrentQrChunk(el.offerOutput.value.length, qrChunks.join("").length); } });
+      el.btnQrPrev.addEventListener("click", () => { if (qrIndex > 0) { qrIndex--; renderBinaryQrFrame(); } });
+      el.btnQrNext.addEventListener("click", () => { if (qrIndex < qrFrames.length - 1) { qrIndex++; renderBinaryQrFrame(); } });
       el.btnQrClose.addEventListener("click", closeQrModal);
       el.qrModal.addEventListener("click", (e) => { if (e.target === el.qrModal) closeQrModal(); });
       el.btnQrDownload.addEventListener("click", () => {
         const a = document.createElement("a");
-        a.download = `${currentQrTitle}-part-${qrIndex + 1}.png`;
+        a.download = `${currentQrTitle}-frame-${qrIndex + 1}.png`;
         a.href = el.qrCanvas.toDataURL("image/png");
         a.click();
       });
@@ -1176,8 +1230,8 @@
           c.getContext("2d").drawImage(bmp, 0, 0);
           await initBarcodeDetector();
           const codes = barcodeDetector ? await barcodeDetector.detect(c) : [];
-          if (!codes?.[0]?.rawValue) throw new Error("Aucun QR détecté.");
-          await handleScannedChunk(codes[0].rawValue);
+          if (!codes?.[0]) throw new Error("Aucun QR détecté.");
+          await handleScannedBinaryFrame(codes[0]);
         } catch (err) { el.scanStatus.textContent = err.message; }
       });
 
@@ -1189,7 +1243,7 @@
 
       loadFormConfig();
       applyIceConfig(false);
-      log("Prêt : filtrage SDP activé (mDNS exclu par défaut, relay conservé).", "info");
+      log("Prêt : pipeline binaire actif (stripSdpForQr -> deflate-raw -> trames 120 o).", "info");
     })();
   </script>
 </body>
