@@ -122,7 +122,7 @@ export function createPeerSync({ onStatus, onRemoteState, onLog, onIceFailed }) 
     connections.forEach((conn) => {
       try {
         conn.close();
-      } catch {}
+      } catch { }
     });
     connections = [];
 
@@ -130,7 +130,7 @@ export function createPeerSync({ onStatus, onRemoteState, onLog, onIceFailed }) 
       peer.removeAllListeners?.();
       try {
         peer.destroy();
-      } catch {}
+      } catch { }
       peer = null;
     }
   }
@@ -152,7 +152,7 @@ export function createPeerSync({ onStatus, onRemoteState, onLog, onIceFailed }) 
     if (!conn || !conn.open) return;
     try {
       conn.send({ type: 'state', token: roomToken, payload: state });
-    } catch {}
+    } catch { }
   }
 
   function broadcastState(state) {
@@ -164,7 +164,7 @@ export function createPeerSync({ onStatus, onRemoteState, onLog, onIceFailed }) 
     const pc = conn?.peerConnection;
     if (!pc) {
       log(`pc indisponible (${side}) -> ${conn?.peer}`);
-      return { stop() {}, log() {} };
+      return { stop() { }, log() { } };
     }
 
     log(
@@ -280,7 +280,11 @@ export function createPeerSync({ onStatus, onRemoteState, onLog, onIceFailed }) 
       if (isHost && getLatestState) {
         sendStateToConn(conn, getLatestState());
       }
-      onStatus(true, 'Synchronisé', 'Connexion active', { activeSession: true });
+      onStatus(true, 'Synchronisé', 'Connexion active', {
+        activeSession: true,
+        connectionConfirmed: true,
+        isHost,
+      });
     });
 
     conn.on('data', (msg) => {
