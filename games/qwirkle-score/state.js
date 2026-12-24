@@ -73,6 +73,7 @@ export function defaultState() {
 		rounds: [],
 		activePlayerIndex: 0,
 		history: [],
+		lastFinishedGameId: null,
 	};
 }
 
@@ -127,7 +128,13 @@ export function normalizeState(rawState) {
 			.filter(Boolean)
 		: [];
 
-	return { players, rounds, activePlayerIndex, history };
+	const lastFinishedGameId =
+		typeof rawState.lastFinishedGameId === 'string' &&
+		/^g_[a-zA-Z0-9_-]{1,32}$/.test(rawState.lastFinishedGameId)
+			? rawState.lastFinishedGameId
+			: null;
+
+	return { players, rounds, activePlayerIndex, history, lastFinishedGameId };
 }
 
 export function loadState() {

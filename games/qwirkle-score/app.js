@@ -113,10 +113,16 @@ const peerSync = createPeerSync({
 		}
 	},
 	onRemoteState(incomingState) {
+		const previousFinishedGameId = state.lastFinishedGameId;
+		const hadActiveGame = state.rounds.length > 0;
 		state = normalizeState(incomingState);
 		saveState(state);
 		renderer.renderAll(state);
 		renderer.renderGamesHistory(state);
+		if (hadActiveGame && state.lastFinishedGameId !== previousFinishedGameId) {
+			const finishedGame = state.history.find((game) => game.id === state.lastFinishedGameId);
+			if (finishedGame) showPodium(finishedGame.standings);
+		}
 	},
 });
 
@@ -204,15 +210,21 @@ function finishAndArchiveGame({ openPodium = false, endPlayerId = '' } = {}) {
 	addEndBonus(endPlayerId);
 	const snapshotStandings = buildStandings(state);
 	if (state.rounds.length > 0) state.history = archiveCurrentGame(state);
+	if (openPodium && state.rounds.length > 0) {
+		state.lastFinishedGameId = state.history[0].id;
+	}
 	state.rounds = [];
 	state.activePlayerIndex = 0;
 	currentInput = '';
 	els.scoreInput.value = '';
 	commit();
-	if (openPodium) {
-		renderer.renderPodium(snapshotStandings);
-		document.getElementById('modal-podium').showModal();
-	}
+	if (openPodium) showPodium(snapshotStandings);
+}
+
+function showPodium(standings) {
+	renderer.renderPodium(standings);
+	const modal = document.getElementById('modal-podium');
+	if (!modal.open) modal.showModal();
 }
 
 function initStickyScoreboardObserver() {
