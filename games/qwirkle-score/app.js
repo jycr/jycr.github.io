@@ -10,6 +10,7 @@ import { createSyncUiController } from './sync-ui.js';
 let state = loadState();
 let currentInput = '';
 let syncModalCloseTimer = null;
+let guestSessionConnected = false;
 
 const els = {
 	topbar: document.querySelector('.topbar'),
@@ -88,6 +89,8 @@ const peerSync = createPeerSync({
 		connectionConfirmed = false,
 		isHost = false,
 	} = {}) {
+		if (isHost || !activeSession) guestSessionConnected = false;
+		else if (connectionConfirmed) guestSessionConnected = true;
 		const dotClass = `status-dot ${online ? 'online' : 'offline'}`;
 		els.syncStatusDot.className = dotClass;
 		els.menuStatusDot.className = dotClass;
@@ -265,6 +268,11 @@ function setTopbarMenuOpen(open) {
 
 function bindEvents() {
 	syncUi.bindEvents();
+	window.addEventListener('beforeunload', (event) => {
+		if (!guestSessionConnected) return;
+		event.preventDefault();
+		event.returnValue = 'En actualisant, vous risquez de perdre les données de la session.';
+	});
 	els.modalSync.addEventListener('close', () => {
 		clearTimeout(syncModalCloseTimer);
 		syncModalCloseTimer = null;
