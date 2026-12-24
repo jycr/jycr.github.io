@@ -1,7 +1,7 @@
 {
     "name": "Qwirkle Score",
     "short_name": "Qwirkle",
-    "description": "Gestionnaire de scores Qwirkle avec historique et synchronisation P2P.",
+    "description": "Gestionnaire de scores Qwirkle avec historique et synchronisation",
     "start_url": "./",
     "scope": "./",
     "display": "standalone",

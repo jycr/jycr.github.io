@@ -9,6 +9,7 @@ import { createSyncUiController } from './sync-ui.js';
 
 let state = loadState();
 let currentInput = '';
+let syncModalCloseTimer = null;
 
 const els = {
   topbar: document.querySelector('.topbar'),
@@ -33,6 +34,7 @@ const els = {
   btnTopbarMenu: document.getElementById('btn-topbar-menu'),
   topbarMenu: document.getElementById('topbar-menu'),
   syncMessage: document.getElementById('sync-message'),
+  modalSync: document.getElementById('modal-sync'),
   syncLog: document.getElementById('sync-log'),
   btnClearSyncLog: document.getElementById('btn-clear-sync-log'),
   btnCopySyncLog: document.getElementById('btn-copy-sync-log'),
@@ -75,6 +77,18 @@ const peerSync = createPeerSync({
     if (message) els.syncMessage.textContent = message;
     els.btnDisconnectPeer.classList.toggle('hidden', !activeSession);
     if (!activeSession) syncUi.resetHostInvite();
+    if (label === 'Synchronisé' && els.modalSync.open) {
+      clearTimeout(syncModalCloseTimer);
+      syncModalCloseTimer = setTimeout(() => {
+        syncModalCloseTimer = null;
+        if (els.modalSync.open && els.syncLabel.textContent === 'Synchronisé') {
+          els.modalSync.close();
+        }
+      }, 5000);
+    } else if (!online) {
+      clearTimeout(syncModalCloseTimer);
+      syncModalCloseTimer = null;
+    }
   },
   onRemoteState(incomingState) {
     state = normalizeState(incomingState);
@@ -184,6 +198,10 @@ function setTopbarMenuOpen(open) {
 
 function bindEvents() {
   syncUi.bindEvents();
+  els.modalSync.addEventListener('close', () => {
+    clearTimeout(syncModalCloseTimer);
+    syncModalCloseTimer = null;
+  });
   document.addEventListener('securitypolicyviolation', (e) => {
     syncUi.appendLog(`CSP ${e.violatedDirective} : ${e.blockedURI || '(inline/eval)'}`);
   });

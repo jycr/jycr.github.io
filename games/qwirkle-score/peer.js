@@ -24,14 +24,14 @@ const ICE_CONFIG = {
 
 const SIGNAL_PROFILES = [
   {
-    label: 'PeerJS Cloud',
+    label: 'Service principal',
     options: {
       debug: 1,
       config: ICE_CONFIG,
     },
   },
   {
-    label: 'PeerJS Cloud (TLS 443)',
+    label: 'Service de secours (TLS 443)',
     options: {
       host: '0.peerjs.com',
       port: 443,
@@ -280,7 +280,7 @@ export function createPeerSync({ onStatus, onRemoteState, onLog, onIceFailed }) 
       if (isHost && getLatestState) {
         sendStateToConn(conn, getLatestState());
       }
-      onStatus(true, 'Synchronisé', 'Connexion P2P active.', { activeSession: true });
+      onStatus(true, 'Synchronisé', 'Connexion active', { activeSession: true });
     });
 
     conn.on('data', (msg) => {
@@ -300,7 +300,7 @@ export function createPeerSync({ onStatus, onRemoteState, onLog, onIceFailed }) 
       connections = connections.filter((c) => c !== conn);
       log(`conn close (${side}) -> ${conn.peer}`);
       if (!isHost && !manualDisconnect) {
-        onStatus(false, 'Reconnexion...', 'Connexion P2P fermée par l’hôte.', {
+        onStatus(false, 'Reconnexion...', 'Connexion fermée par l’hôte', {
           activeSession: true,
         });
       }
@@ -315,8 +315,8 @@ export function createPeerSync({ onStatus, onRemoteState, onLog, onIceFailed }) 
           : '';
       onStatus(
         sessionEstablished,
-        sessionEstablished ? 'Synchronisé' : 'Erreur P2P',
-        `Canal P2P : ${formatted}${hint}`,
+        sessionEstablished ? 'Synchronisé' : 'Erreur de synchronisation',
+        `Canal de synchronisation : ${formatted}${hint}`,
         { activeSession: true }
       );
       if (err?.type === 'negotiation-failed') {
@@ -363,8 +363,8 @@ export function createPeerSync({ onStatus, onRemoteState, onLog, onIceFailed }) 
 
   function openPeerSession({ desiredId, onOpen, onJoinTarget }) {
     if (typeof window.Peer !== 'function') {
-      log('PeerJS absent');
-      onStatus(false, 'Indisponible', 'PeerJS n’est pas chargé.', { activeSession: false });
+      log('Bibliothèque de synchronisation absente');
+      onStatus(false, 'Indisponible', 'Le service de synchronisation n’est pas chargé.', { activeSession: false });
       return;
     }
 
@@ -489,7 +489,7 @@ export function createPeerSync({ onStatus, onRemoteState, onLog, onIceFailed }) 
     });
   }
 
-  onStatus(false, 'Hors ligne', 'Prêt pour la synchronisation P2P.', { activeSession: false });
+  onStatus(false, 'Hors ligne', 'Prêt pour la synchronisation', { activeSession: false });
 
   return {
     startHost,

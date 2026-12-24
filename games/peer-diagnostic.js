@@ -198,7 +198,7 @@
 
     conn.on('open', () => {
       log(`data channel open (${side}) -> ${conn.peer}; reliable=${conn.reliable}`);
-      setStatus(`Canal P2P ouvert (${side})`);
+      setStatus(`Canal de synchronisation ouvert (${side})`);
       if (side === 'guest') startPings(conn);
     });
 
@@ -228,7 +228,7 @@
     conn.on('close', () => {
       log(`conn close (${side})`);
       stopMonitors();
-      setStatus('Canal fermé');
+      setStatus('Canal de synchronisation fermé');
     });
   }
 
