@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Rejoindre une discussion — Canal</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-role="joiner">
+<main class="shell">
+  <header class="topbar">
+    <a class="brand" href="index.html">Canal</a>
+    <nav aria-label="Choisir un rôle">
+      <a class="nav-link" href="index.html">Créer une discussion</a>
+      <a class="nav-link active" aria-current="page" href="join.html">Rejoindre une discussion</a>
+    </nav>
+  </header>
+
+  <section class="hero">
+    <p class="eyebrow">CHAT PRIVÉ · PAIR À PAIR</p>
+    <h1>Rejoindre une discussion</h1>
+    <p>La personne qui a créé la discussion doit afficher son invitation. Scannez-la, puis montrez votre code de réponse à cette personne.</p>
+  </section>
+
+  <div class="workflow-banner" id="workflow-status" role="status">Étape 1 sur 2 : scannez l’invitation.</div>
+
+  <div class="steps">
+    <section class="card step-card">
+      <div class="step-heading">
+        <span class="step-number">1</span>
+        <div><h2>Scanner l’invitation</h2><p>Autorisez l’accès à la caméra et pointez-la vers le QR affiché par la personne qui a créé la discussion.</p></div>
+      </div>
+      <div class="camera-controls row">
+        <button class="primary" id="start-camera">Ouvrir la caméra</button>
+        <button id="stop-camera" disabled>Arrêter la caméra</button>
+        <span id="camera-status" class="small">Caméra inactive.</span>
+      </div>
+      <p><span id="ice-status" class="status">Réseau prêt</span></p>
+      <video id="camera-video" playsinline muted></video>
+      <details class="paste-fallback">
+        <summary>La caméra ne fonctionne pas ? Coller le code reçu</summary>
+        <label for="incoming-data">Code d’invitation (Base64)</label>
+        <textarea id="incoming-data" spellcheck="false" placeholder="Collez ici le code WRTC1:O:… reçu."></textarea>
+        <div class="row">
+          <button class="primary" id="apply-base64">Importer l’invitation</button>
+        </div>
+      </details>
+    </section>
+
+    <section class="card step-card">
+      <div class="step-heading">
+        <span class="step-number">2</span>
+        <div><h2>Montrer votre réponse</h2><p>Après lecture de l’invitation, votre code de réponse apparaît. Faites-le scanner par la personne qui a créé la discussion.</p></div>
+      </div>
+      <div class="qr-layout">
+        <canvas id="qr-canvas" width="320" height="320" aria-label="Code QR de réponse"></canvas>
+        <div class="qr-controls">
+          <div class="row">
+            <button id="prev-frame" disabled>QR précédent</button>
+            <span id="frame-label" class="status">En attente de l’invitation</span>
+            <button id="next-frame" disabled>QR suivant</button>
+          </div>
+          <label for="base64-data">Votre code de réponse à transmettre</label>
+          <textarea id="base64-data" class="response-code" spellcheck="false" readonly placeholder="Votre réponse apparaîtra ici après lecture de l’invitation."></textarea>
+          <button id="copy-base64">Copier le code de réponse</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <section class="card chat-card">
+    <div class="step-heading">
+      <span class="step-number chat-icon">↔</span>
+      <div><h2>Discussion</h2><p>La messagerie s’active dès que l’autre personne a scanné votre réponse.</p></div>
+    </div>
+    <div id="connection-stats" class="stats small">En attente de connexion.</div>
+    <div id="messages" aria-live="polite"></div>
+    <form class="row chat-compose" onsubmit="return false">
+      <input id="chat-input" class="field" placeholder="Écrivez un message…" autocomplete="off" disabled>
+      <button class="primary" id="send-message" disabled>Envoyer</button>
+    </form>
+  </section>
+
+  <details class="card advanced">
+    <summary>Paramètres réseau avancés</summary>
+    <p>Les réglages TURN sont enregistrés dans le stockage local de ce navigateur. Ils doivent être configurés sur chaque appareil si nécessaire.</p>
+    <div class="form-grid">
+      <label>Timeout collecte ICE (ms)
+        <input id="ice-timeout" type="number" min="500" max="60000" step="500" value="8000">
+      </label>
+      <label>Politique ICE
+        <select id="ice-policy"><option value="all">all</option><option value="relay">relay</option></select>
+      </label>
+      <label class="span-2">Serveur STUN
+        <input id="stun-url" value="stun:stun.l.google.com:19302">
+      </label>
+      <label>Hôte TURN
+        <input id="turn-host" placeholder="turn.exemple.net">
+      </label>
+      <label>Port TURN
+        <input id="turn-port" type="number" min="1" max="65535" placeholder="3478">
+      </label>
+      <label>Transport TURN
+        <select id="turn-transport"><option value="udp">UDP</option><option value="tcp">TCP</option><option value="tls">TLS (turns:443)</option></select>
+      </label>
+      <label>Identifiant TURN
+        <input id="turn-user" autocomplete="username">
+      </label>
+      <label class="span-2">Mot de passe TURN
+        <input id="turn-password" type="password" autocomplete="current-password">
+      </label>
+    </div>
+    <div class="checks">
+      <label><input id="filter-mdns" type="checkbox" checked> Exclure mDNS (.local)</label>
+      <label><input id="filter-host" type="checkbox"> Exclure host (sauf relay)</label>
+      <label><input id="filter-ipv6" type="checkbox"> Exclure IPv6 (sauf relay)</label>
+    </div>
+    <button id="save-config">Enregistrer les paramètres</button>
+    <p class="small">Les candidats relay (TURN) ne sont jamais retirés par les filtres SDP.</p>
+  </details>
+
+  <details class="card diagnostics">
+    <summary>Diagnostic technique</summary>
+    <div class="row">
+      <button id="test-cycle">Tester le cycle QR</button>
+      <button id="copy-sdp">Copier le SDP local</button>
+      <button id="clear-log">Effacer les logs</button>
+    </div>
+    <div id="log-container" class="mono" role="log" aria-live="polite"></div>
+  </details>
+</main>
+<script defer src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script defer src="app.js"></script>
+</body>
+</html>
