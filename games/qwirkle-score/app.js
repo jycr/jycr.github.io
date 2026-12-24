@@ -154,7 +154,38 @@ function recordScore(points) {
 	commit();
 }
 
-function finishAndArchiveGame({ openPodium = false } = {}) {
+function addEndBonus(playerId) {
+	if (!playerId) return;
+	if (state.rounds.length === 0) state.rounds.push({});
+	let targetRound = null;
+	for (let i = state.rounds.length - 1; i >= 0; i -= 1) {
+		if (state.rounds[i][playerId] !== undefined) {
+			targetRound = state.rounds[i];
+			break;
+		}
+	}
+	if (!targetRound) targetRound = state.rounds[state.rounds.length - 1];
+	targetRound[playerId] = Math.max(0, (Number(targetRound[playerId]) || 0) + 6);
+}
+
+function openEndGameModal() {
+	const select = document.getElementById('end-player-select');
+	select.replaceChildren();
+	const noneOption = document.createElement('option');
+	noneOption.value = '';
+	noneOption.textContent = 'Personne / fin manuelle';
+	select.append(noneOption);
+	getActivePlayers(state).forEach((player) => {
+		const option = document.createElement('option');
+		option.value = player.id;
+		option.textContent = player.name;
+		select.append(option);
+	});
+	document.getElementById('modal-end-game').showModal();
+}
+
+function finishAndArchiveGame({ openPodium = false, endPlayerId = '' } = {}) {
+	addEndBonus(endPlayerId);
 	const snapshotStandings = buildStandings(state);
 	if (state.rounds.length > 0) state.history = archiveCurrentGame(state);
 	state.rounds = [];
@@ -235,7 +266,13 @@ function bindEvents() {
 		renderer.renderGamesHistory(state);
 		document.getElementById('modal-games-history').showModal();
 	});
-	document.getElementById('btn-end-game').addEventListener('click', () => finishAndArchiveGame({ openPodium: true }));
+	document.getElementById('btn-end-game').addEventListener('click', openEndGameModal);
+	document.getElementById('form-end-game').addEventListener('submit', (e) => {
+		e.preventDefault();
+		const endPlayerId = document.getElementById('end-player-select').value;
+		document.getElementById('modal-end-game').close();
+		finishAndArchiveGame({ openPodium: true, endPlayerId });
+	});
 	document.querySelectorAll('[data-close]').forEach((btn) => {
 		btn.addEventListener('click', () => document.getElementById(btn.dataset.close).close());
 	});

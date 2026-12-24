@@ -115,6 +115,13 @@
 		</section>
 	</main>
 
+	<footer>
+		<p class="hint rules-link">
+			<a href="https://fr.wikipedia.org/wiki/Qwirkle#D%C3%A9roulement_du_jeu" target="_blank"
+				rel="noopener noreferrer">Consulter les règles du jeu de Qwirkle</a>
+		</p>
+	</footer>
+
 	<dialog id="modal-setup" class="modal">
 		<div class="modal-content">
 			<div class="modal-header">
@@ -219,6 +226,27 @@
 			</button>
 			<div id="qrcode-fullscreen-container" class="qrcode-fullscreen-box"></div>
 			<p class="qr-fullscreen-hint">Appuyez n'importe où pour fermer</p>
+		</div>
+	</dialog>
+
+	<dialog id="modal-end-game" class="modal">
+		<div class="modal-content">
+			<div class="modal-header">
+				<h3>Terminer la partie</h3>
+				<button class="btn-close" data-close="modal-end-game" type="button">✕</button>
+			</div>
+			<p class="hint">Le joueur ayant posé son dernier pion termine immédiatement la partie. Il reçoit 6 points
+				supplémentaires.</p>
+			<form id="form-end-game" class="end-game-form">
+				<label for="end-player-select">Joueur ayant posé tous ses pions</label>
+				<select id="end-player-select">
+					<option value="">Personne / fin manuelle</option>
+				</select>
+				<div class="modal-footer">
+					<button class="btn btn-secondary" data-close="modal-end-game" type="button">Annuler</button>
+					<button class="btn btn-danger" type="submit">Terminer</button>
+				</div>
+			</form>
 		</div>
 	</dialog>
 
