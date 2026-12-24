@@ -17,8 +17,6 @@ const els = {
   scoreboardList: document.getElementById('scoreboard-list'),
   stickyScoreboard: document.getElementById('sticky-scoreboard'),
   stickyScoreboardList: document.getElementById('sticky-scoreboard-list'),
-  activePlayerBanner: document.querySelector('.active-player-banner'),
-  activePlayerName: document.getElementById('active-player-name'),
   scoreInput: document.getElementById('score-input'),
   btnSkipTurn: document.getElementById('btn-skip-turn'),
   historyHeadRow: document.getElementById('history-head-row'),

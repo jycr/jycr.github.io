@@ -12,8 +12,6 @@ export function createRenderer(els, tpls, callbacks) {
 		els.stickyScoreboardList.replaceChildren();
 
 		if (activePlayers.length === 0) {
-			els.activePlayerName.textContent = 'Aucun joueur';
-			els.activePlayerBanner?.style.removeProperty('--active-player-color');
 			return;
 		}
 
@@ -21,6 +19,7 @@ export function createRenderer(els, tpls, callbacks) {
 			state.activePlayerIndex = 0;
 		}
 
+		const leaderId = buildStandings(state)[0]?.id;
 		const mainFrag = document.createDocumentFragment();
 		const stickyFrag = document.createDocumentFragment();
 		let activePillEl = null;
@@ -37,7 +36,8 @@ export function createRenderer(els, tpls, callbacks) {
 			card.setAttribute('aria-pressed', String(isActive));
 			if (isActive) card.classList.add('active');
 			card.querySelector('.player-order').textContent = `#${idx + 1}`;
-			card.querySelector('.player-name').textContent = player.name;
+			card.querySelector('.player-name-text').textContent = player.name;
+			card.querySelector('.leader-emoji').hidden = player.id !== leaderId;
 			card.querySelector('.player-total').textContent = total;
 			card.addEventListener('click', () => callbacks.onSelectActivePlayer(idx));
 			mainFrag.appendChild(clone);
@@ -51,7 +51,8 @@ export function createRenderer(els, tpls, callbacks) {
 				pill.classList.add('active');
 				activePillEl = pill;
 			}
-			pill.querySelector('.sticky-name').textContent = player.name;
+			pill.querySelector('.sticky-name-text').textContent = player.name;
+			pill.querySelector('.leader-emoji').hidden = player.id !== leaderId;
 			pill.querySelector('.sticky-total').textContent = total;
 			pill.addEventListener('click', () => callbacks.onSelectActivePlayer(idx));
 			stickyFrag.appendChild(pillClone);
@@ -59,11 +60,6 @@ export function createRenderer(els, tpls, callbacks) {
 
 		els.scoreboardList.appendChild(mainFrag);
 		els.stickyScoreboardList.appendChild(stickyFrag);
-
-		const activePlayer = activePlayers[state.activePlayerIndex];
-		const activeColor = getPlayerColor(activePlayer, state.activePlayerIndex);
-		els.activePlayerName.textContent = activePlayer.name;
-		els.activePlayerBanner?.style.setProperty('--active-player-color', activeColor);
 
 		if (activePillEl && !els.stickyScoreboard.classList.contains('hidden')) {
 			activePillEl.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });

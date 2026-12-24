@@ -69,11 +69,6 @@
 		</section>
 
 		<section id="input-section" class="card">
-			<div class="active-player-banner">
-				<span>Tour de :</span>
-				<strong id="active-player-name">—</strong>
-			</div>
-
 			<div class="score-display-row">
 				<input id="score-input" type="text" inputmode="numeric" pattern="[0-9]*" readonly placeholder="0"
 					aria-label="Points du coup" />
@@ -245,13 +240,19 @@
 	<template id="tpl-score-card">
 		<button class="score-card" type="button">
 			<span class="player-order"></span>
-			<span class="player-name"></span>
+			<span class="player-name">
+				<span class="player-name-text"></span>
+				<span class="leader-emoji" aria-hidden="true" hidden>🏆</span>
+			</span>
 			<span class="player-total">0</span>
 		</button>
 	</template>
 	<template id="tpl-sticky-score-pill">
 		<button class="sticky-score-pill" type="button">
-			<span class="sticky-name"></span>
+			<span class="sticky-name">
+				<span class="sticky-name-text"></span>
+				<span class="leader-emoji" aria-hidden="true" hidden>🏆</span>
+			</span>
 			<strong class="sticky-total">0</strong>
 		</button>
 	</template>

@@ -22,7 +22,8 @@
   background: color-mix(in srgb, var(--player-color, var(--primary)) 26%, var(--surface-alt));
   transform: translateY(-1px);
 }
-.sticky-name { display: inline-flex; align-items: center; gap: 0.32rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; min-width: 0; }
+.sticky-name { display: inline-flex; align-items: center; gap: 0.32rem; white-space: nowrap; overflow: hidden; font-weight: 600; min-width: 0; }
+.sticky-name-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .sticky-score-pill.active .sticky-name::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--player-color, var(--primary)); flex-shrink: 0; }
 .sticky-total { font-size: 1rem; font-weight: 800; font-variant-numeric: tabular-nums; flex-shrink: 0; }
 
@@ -44,15 +45,11 @@
   font-weight: 800; text-transform: uppercase; padding: 0.1rem 0.42rem; border-radius: 999px;
 }
 .player-order { font-size: 0.7rem; color: var(--text-muted); }
-.player-name { font-size: 0.95rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.player-name { display: inline-flex; align-items: center; gap: 0.2rem; font-size: 0.95rem; font-weight: 600; white-space: nowrap; max-width: 100%; min-width: 0; }
+.player-name-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.leader-emoji { flex-shrink: 0; }
 .player-total { font-size: 1.6rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 
-.active-player-banner {
-  display: flex; justify-content: center; align-items: center; gap: 0.45rem;
-  margin-bottom: 0.75rem; padding: 0.45rem 0.85rem; border-radius: 999px;
-  background: color-mix(in srgb, var(--active-player-color, var(--primary)) 16%, var(--bg));
-  border: 1px solid color-mix(in srgb, var(--active-player-color, var(--primary)) 55%, var(--border));
-}
 .score-display-row { display: flex; gap: 0.5rem; margin-bottom: 0.75rem; }
 #score-input {
   flex: 1; min-width: 0; background: var(--bg); border: 1px solid var(--border);
