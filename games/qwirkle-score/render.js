@@ -19,7 +19,8 @@ export function createRenderer(els, tpls, callbacks) {
 			state.activePlayerIndex = 0;
 		}
 
-		const leaderId = buildStandings(state)[0]?.id;
+		const standings = buildStandings(state);
+		const leaderScore = standings[0]?.total;
 		const mainFrag = document.createDocumentFragment();
 		const stickyFrag = document.createDocumentFragment();
 		let activePillEl = null;
@@ -37,7 +38,7 @@ export function createRenderer(els, tpls, callbacks) {
 			if (isActive) card.classList.add('active');
 			card.querySelector('.player-order').textContent = `#${idx + 1}`;
 			card.querySelector('.player-name-text').textContent = player.name;
-			card.querySelector('.leader-emoji').hidden = player.id !== leaderId;
+			card.querySelector('.leader-emoji').hidden = total !== leaderScore;
 			card.querySelector('.player-total').textContent = total;
 			card.addEventListener('click', () => callbacks.onSelectActivePlayer(idx));
 			mainFrag.appendChild(clone);
@@ -52,7 +53,7 @@ export function createRenderer(els, tpls, callbacks) {
 				activePillEl = pill;
 			}
 			pill.querySelector('.sticky-name-text').textContent = player.name;
-			pill.querySelector('.leader-emoji').hidden = player.id !== leaderId;
+			pill.querySelector('.leader-emoji').hidden = total !== leaderScore;
 			pill.querySelector('.sticky-total').textContent = total;
 			pill.addEventListener('click', () => callbacks.onSelectActivePlayer(idx));
 			stickyFrag.appendChild(pillClone);
@@ -150,13 +151,29 @@ export function createRenderer(els, tpls, callbacks) {
 		els.podiumList.replaceChildren();
 		const frag = document.createDocumentFragment();
 
+		let previousScore = null;
+		let previousRank = 0;
+		const leaderScore = ranked[0]?.total;
+		const leaderCount = leaderScore === undefined
+			? 0
+			: ranked.filter((entry) => entry.total === leaderScore).length;
+
 		ranked.forEach((entry, idx) => {
+			const rank = entry.total === previousScore
+				? previousRank
+				: idx + 1;
+			const isTie = idx > 0 && entry.total === previousScore;
+			const isLeaderTie = rank === 1 && leaderCount > 1;
+			const isLeader = rank === 1;
 			const clone = tpls.podiumItem.content.cloneNode(true);
 			clone.querySelector('.podium-item').style.setProperty('--player-color', entry.color);
-			clone.querySelector('.js-rank').textContent = `#${idx + 1}`;
-			clone.querySelector('.js-name').textContent = entry.name;
+			clone.querySelector('.js-rank').textContent =
+				`#${rank}${isTie || isLeaderTie ? ' ex æquo' : ''}`;
+			clone.querySelector('.js-name').textContent = isLeader ? `🏆 ${entry.name}` : entry.name;
 			clone.querySelector('.js-score').textContent = `${entry.total} pts`;
 			frag.appendChild(clone);
+			previousScore = entry.total;
+			previousRank = rank;
 		});
 
 		els.podiumList.appendChild(frag);
