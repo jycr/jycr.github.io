@@ -1,4 +1,4 @@
-const CACHE_NAME = 'qwirkle-score-605bb1fab045ef4974773ffec50a551642684030';
+const CACHE_NAME = 'qwirkle-score-dbc9544893b43d64305309e14f3b0b219e3321c4';
 const ASSETS = [
     './',
     './index.html',
@@ -37,23 +37,44 @@ self.addEventListener('activate', (event) => {
     self.clients.claim();
 });
 
-// Interception des requêtes : Cache-First (fichiers locaux + CDN cdnjs)
+// Les fichiers locaux sont rafraîchis depuis le réseau, avec le cache comme secours hors ligne.
 self.addEventListener('fetch', (event) => {
     const { request } = event;
     if (request.method !== 'GET') return;
+
+    const url = new URL(request.url);
+    if (url.origin === self.location.origin) {
+        event.respondWith(
+            (async () => {
+                let response;
+                try {
+                    response = await fetch(request, { cache: 'no-cache' });
+                } catch (error) {
+                    const cached = await caches.match(request);
+                    if (cached) return cached;
+                    throw error;
+                }
+
+                if (response.ok) {
+                    const cache = await caches.open(CACHE_NAME);
+                    await cache.put(request, response.clone());
+                }
+                return response;
+            })()
+        );
+        return;
+    }
 
     event.respondWith(
         caches.match(request).then((cached) => {
             if (cached) return cached;
 
             return fetch(request).then((response) => {
-                const url = new URL(request.url);
-                const isLocal = url.origin === self.location.origin;
                 const isAllowedCdn =
                     url.hostname === 'cdnjs.cloudflare.com' &&
                     (response.ok || response.type === 'opaque');
 
-                if (isLocal || isAllowedCdn) {
+                if (isAllowedCdn) {
                     const copy = response.clone();
                     caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
                 }
