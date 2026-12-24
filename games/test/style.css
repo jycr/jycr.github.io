@@ -73,6 +73,11 @@ textarea { display: block; width: 100%; min-height: 6rem; resize: vertical; }
 #camera-video { display: block; width: min(100%, 640px); max-height: 360px; margin-top: .8rem; border-radius: .65rem; background: #070b0c; }
 .camera-controls { margin-top: .2rem; }
 .camera-controls .small { flex: 1 1 180px; }
+.camera-settings { margin-top: .8rem; padding: .8rem; border: 1px solid var(--line); border-radius: .65rem; }
+.camera-settings > p { margin-top: .7rem; }
+.camera-settings .form-grid { margin: .8rem 0; }
+.camera-zoom-control { align-content: start; }
+.camera-zoom-status { align-self: end; padding-bottom: .65rem; }
 .small { font-size: .83rem; color: var(--muted); }
 .paste-fallback { margin-top: 1rem; padding-top: .8rem; border-top: 1px solid var(--line); }
 summary { width: fit-content; color: var(--accent); cursor: pointer; font-weight: 700; }

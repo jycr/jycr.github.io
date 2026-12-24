@@ -13,6 +13,7 @@
   let channel = null;
   let localSdp = "";
   let cameraStream = null;
+  let savedCameraDeviceId = "environment";
   let scanTimer = 0;
   let scanTicks = 0;
   let scanAttempts = 0;
@@ -44,6 +45,80 @@
 
   function errorText(error) {
     return error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+  }
+
+  function loadCameraConfig() {
+    try {
+      const saved = JSON.parse(localStorage.getItem("canal.cameraConfig") || "null");
+      if (!saved) return;
+      savedCameraDeviceId = typeof saved.deviceId === "string" ? saved.deviceId : "environment";
+      if (["640x480", "1280x720", "1920x1080"].includes(saved.resolution)) {
+        $("camera-resolution").value = saved.resolution;
+      }
+    } catch (error) {
+      log(`Configuration caméra locale illisible: ${errorText(error)}`, "error");
+    }
+  }
+
+  function saveCameraConfig() {
+    const config = {
+      deviceId: $("camera-device").value || "environment",
+      resolution: $("camera-resolution").value
+    };
+    savedCameraDeviceId = config.deviceId;
+    localStorage.setItem("canal.cameraConfig", JSON.stringify(config));
+  }
+
+  async function refreshCameraDevices() {
+    if (!navigator.mediaDevices?.enumerateDevices) {
+      $("camera-zoom-status").textContent = "La liste des caméras n’est pas disponible dans ce navigateur.";
+      return;
+    }
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    const currentSelection = $("camera-device").value;
+    const selected = currentSelection === "environment" && savedCameraDeviceId !== "environment"
+      ? savedCameraDeviceId
+      : currentSelection || savedCameraDeviceId;
+    const cameras = devices.filter((device) => device.kind === "videoinput");
+    $("camera-device").replaceChildren(new Option("Automatique (caméra arrière)", "environment"));
+    if (cameras.length === 0) {
+      if (selected !== "environment") {
+        $("camera-device").add(new Option("Caméra mémorisée (liste indisponible)", selected));
+        $("camera-device").value = selected;
+      }
+      return;
+    }
+    cameras.forEach((device, index) => {
+      const label = device.label || `Caméra ${index + 1}`;
+      $("camera-device").add(new Option(label, device.deviceId));
+    });
+    if (selected !== "environment" && cameras.some((device) => device.deviceId === selected)) {
+      $("camera-device").value = selected;
+    } else if (selected !== "environment") {
+      $("camera-device").add(new Option("Caméra mémorisée (non listée)", selected));
+      $("camera-device").value = selected;
+    } else {
+      $("camera-device").value = "environment";
+    }
+  }
+
+  function updateCameraZoomControl(track) {
+    const slider = $("camera-zoom");
+    const status = $("camera-zoom-status");
+    const capabilities = track.getCapabilities?.();
+    const zoom = capabilities?.zoom;
+    if (!zoom || typeof zoom.min !== "number" || typeof zoom.max !== "number" || zoom.max <= zoom.min) {
+      slider.disabled = true;
+      status.textContent = "Le zoom réglable n’est pas pris en charge par cette caméra.";
+      return;
+    }
+    slider.min = String(zoom.min);
+    slider.max = String(zoom.max);
+    slider.step = String(zoom.step || 0.1);
+    const currentZoom = track.getSettings().zoom;
+    slider.value = String(typeof currentZoom === "number" ? currentZoom : zoom.min);
+    slider.disabled = false;
+    status.textContent = `Zoom disponible : ${zoom.min}× à ${zoom.max}×.`;
   }
 
   function setStatus(id, text, level = "info") {
@@ -588,19 +663,42 @@
 
   async function startCamera() {
     if (!navigator.mediaDevices?.getUserMedia) throw new Error("getUserMedia indisponible; utilisez HTTPS ou localhost.");
-    log("Résolution caméra demandée (vidéo arrière si disponible).");
-    cameraStream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: "environment" } } });
-    log(`Résolution caméra obtenue: ${cameraStream.getVideoTracks().map((track) => track.getSettings()).map((settings) => `${settings.width || "?"}x${settings.height || "?"}`).join(", ")}.`);
-    $("camera-video").srcObject = cameraStream;
-    await $("camera-video").play();
-    $("start-camera").disabled = true;
-    $("stop-camera").disabled = false;
-    $("camera-status").textContent = "Caméra active; analyse limitée à un essai toutes les 240 ms.";
-    scanTicks = 0;
-    scanAttempts = 0;
-    lastQrFrameKey = "";
-    lastProcessedQrKey = "";
-    scanLoop();
+    if (cameraStream) stopCamera();
+    const [width, height] = $("camera-resolution").value.split("x").map(Number);
+    const deviceId = $("camera-device").value;
+    const video = {
+      width: { ideal: width },
+      height: { ideal: height },
+      ...(deviceId === "environment" ? { facingMode: { ideal: "environment" } } : { deviceId: { exact: deviceId } })
+    };
+    log(`Ouverture caméra: ${deviceId === "environment" ? "arrière automatique" : "appareil sélectionné"}, résolution souhaitée ${width}x${height}.`);
+    cameraStream = await navigator.mediaDevices.getUserMedia({ audio: false, video });
+    try {
+      const tracks = cameraStream.getVideoTracks();
+      log(`Résolution caméra obtenue: ${tracks.map((track) => {
+        const settings = track.getSettings();
+        return `${settings.width || "?"}x${settings.height || "?"}${settings.deviceId ? ` (id ${settings.deviceId})` : ""}`;
+      }).join(", ")}.`);
+      $("camera-video").srcObject = cameraStream;
+      await $("camera-video").play();
+      $("start-camera").disabled = true;
+      $("stop-camera").disabled = false;
+      $("camera-status").textContent = "Caméra active; analyse limitée à un essai toutes les 240 ms.";
+      updateCameraZoomControl(tracks[0]);
+      void refreshCameraDevices().catch((error) => {
+        log(`Actualisation des caméras impossible: ${errorText(error)}`, "warn");
+      });
+      scanTicks = 0;
+      scanAttempts = 0;
+      lastQrFrameKey = "";
+      lastProcessedQrKey = "";
+      scanLoop();
+    } catch (error) {
+      cameraStream.getTracks().forEach((track) => track.stop());
+      cameraStream = null;
+      $("camera-video").srcObject = null;
+      throw error;
+    }
   }
 
   function stopCamera() {
@@ -611,6 +709,8 @@
     $("camera-video").srcObject = null;
     $("start-camera").disabled = false;
     $("stop-camera").disabled = true;
+    $("camera-zoom").disabled = true;
+    $("camera-zoom-status").textContent = "Le zoom sera disponible si la caméra le permet.";
     $("camera-status").textContent = `Caméra arrêtée; ticks=${scanTicks}, essais jsQR=${scanAttempts}.`;
     log(`Caméra arrêtée après ${scanTicks} ticks et ${scanAttempts} essais jsQR.`);
   }
@@ -684,6 +784,43 @@
       $("camera-status").textContent = errorText(error);
     });
   });
+  $("camera-device").addEventListener("change", () => {
+    try {
+      saveCameraConfig();
+      if (cameraStream) void startCamera().catch((error) => {
+        log(`Changement de caméra impossible: ${errorText(error)}`, "error");
+        $("camera-status").textContent = errorText(error);
+      });
+    } catch (error) {
+      log(`Mémorisation de la caméra impossible: ${errorText(error)}`, "error");
+    }
+  });
+  $("camera-resolution").addEventListener("change", () => {
+    try {
+      saveCameraConfig();
+      if (cameraStream) void startCamera().catch((error) => {
+        log(`Changement de résolution impossible: ${errorText(error)}`, "error");
+        $("camera-status").textContent = errorText(error);
+      });
+    } catch (error) {
+      log(`Mémorisation de la résolution impossible: ${errorText(error)}`, "error");
+    }
+  });
+  $("camera-zoom").addEventListener("change", () => {
+    const track = cameraStream?.getVideoTracks()[0];
+    if (!track) return;
+    void track.applyConstraints({ advanced: [{ zoom: Number($("camera-zoom").value) }] }).then(() => {
+      $("camera-zoom-status").textContent = `Zoom appliqué : ${$("camera-zoom").value}×.`;
+    }).catch((error) => {
+      log(`Réglage du zoom impossible: ${errorText(error)}`, "error");
+      $("camera-zoom-status").textContent = `Zoom impossible : ${errorText(error)}`;
+    });
+  });
+  $("refresh-cameras").addEventListener("click", () => {
+    void refreshCameraDevices().then(() => log("Liste des caméras actualisée.")).catch((error) => {
+      log(`Actualisation des caméras impossible: ${errorText(error)}`, "error");
+    });
+  });
   $("stop-camera").addEventListener("click", stopCamera);
   $("copy-base64").addEventListener("click", async () => {
     try {
@@ -711,6 +848,11 @@
   window.addEventListener("beforeunload", stopCamera);
 
   loadConfig();
+  loadCameraConfig();
+  void refreshCameraDevices().catch((error) => log(`Liste des caméras indisponible: ${errorText(error)}`, "warn"));
+  navigator.mediaDevices?.addEventListener?.("devicechange", () => {
+    void refreshCameraDevices().catch((error) => log(`Actualisation des caméras impossible: ${errorText(error)}`, "error"));
+  });
   drawQrPlaceholder();
   if (!("RTCPeerConnection" in window)) {
     setStatus("ice-status", "WebRTC indisponible", "error");

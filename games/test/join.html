@@ -36,6 +36,29 @@
         <button id="stop-camera" disabled>Arrêter la caméra</button>
         <span id="camera-status" class="small">Caméra inactive.</span>
       </div>
+      <details class="camera-settings">
+        <summary>Réglages caméra</summary>
+        <p>Si l’image est déformée, choisissez une autre caméra (par exemple l’objectif principal plutôt que l’ultra grand-angle). Les options disponibles dépendent du téléphone et du navigateur.</p>
+        <div class="form-grid">
+          <label>Caméra
+            <select id="camera-device">
+              <option value="environment">Automatique (caméra arrière)</option>
+            </select>
+          </label>
+          <label>Résolution souhaitée
+            <select id="camera-resolution">
+              <option value="640x480">Basse · 640 × 480</option>
+              <option value="1280x720" selected>Standard · 1280 × 720</option>
+              <option value="1920x1080">Haute · 1920 × 1080</option>
+            </select>
+          </label>
+          <label class="camera-zoom-control">Zoom
+            <input id="camera-zoom" type="range" min="1" max="1" step="0.1" value="1" disabled>
+          </label>
+          <span id="camera-zoom-status" class="small camera-zoom-status">Le zoom sera disponible si la caméra le permet.</span>
+        </div>
+        <button id="refresh-cameras" type="button">Actualiser les caméras</button>
+      </details>
       <p><span id="ice-status" class="status">Réseau prêt</span></p>
       <video id="camera-video" playsinline muted></video>
       <details class="paste-fallback">
