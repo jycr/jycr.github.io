@@ -41,12 +41,10 @@
         <div><h2>Faire scanner l’invitation</h2><p>Montrez ce code à la personne qui rejoint. Elle vous donnera ensuite son code de réponse.</p></div>
       </div>
       <div class="qr-layout">
-        <canvas id="qr-canvas" width="320" height="320" aria-label="Code QR d’invitation"></canvas>
+        <canvas id="qr-canvas" width="640" height="640" aria-label="Code QR d’invitation"></canvas>
         <div class="qr-controls">
           <div class="row">
-            <button id="prev-frame" disabled>QR précédent</button>
-            <span id="frame-label" class="status">En attente</span>
-            <button id="next-frame" disabled>QR suivant</button>
+            <span id="qr-status" class="status">Un seul QR sera généré</span>
           </div>
           <label for="base64-data">Code d’invitation à transmettre</label>
           <textarea id="base64-data" spellcheck="false" readonly placeholder="Le code d’invitation apparaîtra ici après l’étape 1."></textarea>

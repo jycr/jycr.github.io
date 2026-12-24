@@ -54,12 +54,10 @@
         <div><h2>Montrer votre réponse</h2><p>Après lecture de l’invitation, votre code de réponse apparaît. Faites-le scanner par la personne qui a créé la discussion.</p></div>
       </div>
       <div class="qr-layout">
-        <canvas id="qr-canvas" width="320" height="320" aria-label="Code QR de réponse"></canvas>
+        <canvas id="qr-canvas" width="640" height="640" aria-label="Code QR de réponse"></canvas>
         <div class="qr-controls">
           <div class="row">
-            <button id="prev-frame" disabled>QR précédent</button>
-            <span id="frame-label" class="status">En attente de l’invitation</span>
-            <button id="next-frame" disabled>QR suivant</button>
+            <span id="qr-status" class="status">Un seul QR sera généré</span>
           </div>
           <label for="base64-data">Votre code de réponse à transmettre</label>
           <textarea id="base64-data" class="response-code" spellcheck="false" readonly placeholder="Votre réponse apparaîtra ici après lecture de l’invitation."></textarea>

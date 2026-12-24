@@ -7,21 +7,19 @@
   const encoder = new TextEncoder();
   const decoder = new TextDecoder();
   const MAGIC = [0x57, 0x52, 0x54, 0x43];
-  const FRAME_HEADER_SIZE = 22;
-  const FRAME_PAYLOAD_SIZE = 520;
-  const MAX_FRAMES = 65535;
+  const QR_HEADER_SIZE = 14;
+  const MAX_QR_BYTES = 2953;
   let pc = null;
   let channel = null;
   let localSdp = "";
-  let qrFrames = [];
-  let currentFrame = 0;
   let cameraStream = null;
   let scanTimer = 0;
   let scanTicks = 0;
   let scanAttempts = 0;
   let lastScanLog = 0;
-  let lastFrameKey = "";
-  const assemblies = new Map();
+  let lastQrFrameKey = "";
+  let lastQrFrameAt = 0;
+  let lastProcessedQrKey = "";
 
   function log(message, level = "info") {
     const line = document.createElement("div");
@@ -204,95 +202,53 @@
     return (crc ^ 0xffffffff) >>> 0;
   }
 
-  function writeU16(view, offset, value) { view.setUint16(offset, value, false); }
   function writeU32(view, offset, value) { view.setUint32(offset, value, false); }
 
-  function packBinaryQrFrames(binary, type = 0) {
-    if (!(binary instanceof Uint8Array)) throw new TypeError("packBinaryQrFrames attend un Uint8Array.");
-    const count = Math.max(1, Math.ceil(binary.length / FRAME_PAYLOAD_SIZE));
-    if (count > MAX_FRAMES) throw new Error("Le SDP compressé nécessite trop de trames QR.");
-    const sidBytes = crypto.getRandomValues(new Uint8Array(4));
-    const sid = Array.from(sidBytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
-    const checksum = crc32(binary);
-    const frames = [];
-    for (let index = 0; index < count; index++) {
-      const start = index * FRAME_PAYLOAD_SIZE;
-      const payload = binary.subarray(start, Math.min(binary.length, start + FRAME_PAYLOAD_SIZE));
-      const frame = new Uint8Array(FRAME_HEADER_SIZE + payload.length);
-      frame.set(MAGIC, 0);
-      frame[4] = 1;
-      frame[5] = type === 1 ? 1 : 0;
-      frame.set(sidBytes, 6);
-      const view = new DataView(frame.buffer);
-      writeU16(view, 10, index);
-      writeU16(view, 12, count);
-      writeU32(view, 14, binary.length);
-      writeU32(view, 18, checksum);
-      frame.set(payload, FRAME_HEADER_SIZE);
-      frames.push(frame);
-    }
-    log(`Trames QR préparées: sid=${sid}, ${frames.length} fragment(s), ${binary.length} octets binaires.`);
-    return frames;
+  function packBinaryQr(binary, type = 0) {
+    if (!(binary instanceof Uint8Array)) throw new TypeError("packBinaryQr attend un Uint8Array.");
+    if (binary.length > 0xffffffff) throw new Error("Les données compressées sont trop volumineuses.");
+    const packet = new Uint8Array(QR_HEADER_SIZE + binary.length);
+    packet.set(MAGIC, 0);
+    packet[4] = 1;
+    packet[5] = type === 1 ? 1 : 0;
+    const view = new DataView(packet.buffer);
+    writeU32(view, 6, binary.length);
+    writeU32(view, 10, crc32(binary));
+    packet.set(binary, QR_HEADER_SIZE);
+    log(`Paquet QR unique préparé: ${packet.length} octets binaires, correction L.`);
+    return packet;
   }
 
-  function bytesToHex(bytes, limit = 22) {
+  function bytesToHex(bytes, limit = QR_HEADER_SIZE) {
     return Array.from(bytes.subarray(0, limit), (byte) => byte.toString(16).padStart(2, "0")).join(" ");
   }
 
-  function unpackBinaryQrFrames(frame) {
-    if (!(frame instanceof Uint8Array)) throw new TypeError("Trame QR non binaire.");
-    log(`Détection brute: ${frame.length} octets; en-tête hex=${bytesToHex(frame)}.`);
-    if (frame.length < FRAME_HEADER_SIZE) {
-      log(`Rejet d’en-tête: longueur ${frame.length} < ${FRAME_HEADER_SIZE}.`, "warn");
+  function unpackBinaryQr(packet) {
+    if (!(packet instanceof Uint8Array)) throw new TypeError("Paquet QR non binaire.");
+    log(`Détection brute: ${packet.length} octets; en-tête hex=${bytesToHex(packet)}.`);
+    if (packet.length < QR_HEADER_SIZE) {
+      log(`Rejet d’en-tête: longueur ${packet.length} < ${QR_HEADER_SIZE}.`, "warn");
       return null;
     }
-    if (!MAGIC.every((byte, index) => frame[index] === byte) || frame[4] !== 1 || frame[5] > 1) {
-      log(`Rejet d’en-tête: magic/version/type invalides (${bytesToHex(frame, 6)}).`, "warn");
+    if (!MAGIC.every((byte, index) => packet[index] === byte) || packet[4] !== 1 || packet[5] > 1) {
+      log(`Rejet d’en-tête: magic/version/type invalides (${bytesToHex(packet, 6)}).`, "warn");
       return null;
     }
-    const view = new DataView(frame.buffer, frame.byteOffset, frame.byteLength);
-    const sid = bytesToHex(frame.subarray(6, 10), 4).replaceAll(" ", "");
-    const index = view.getUint16(10, false);
-    const count = view.getUint16(12, false);
-    const total = view.getUint32(14, false);
-    const checksum = view.getUint32(18, false);
-    const type = frame[5];
-    if (!count || index >= count || total > 20_000_000 || frame.length === FRAME_HEADER_SIZE) {
-      log(`Rejet d’en-tête: index=${index}, count=${count}, total=${total}, payload vide=${frame.length === FRAME_HEADER_SIZE}.`, "warn");
+    const view = new DataView(packet.buffer, packet.byteOffset, packet.byteLength);
+    const length = view.getUint32(6, false);
+    const checksum = view.getUint32(10, false);
+    const type = packet[5];
+    if (length !== packet.length - QR_HEADER_SIZE) {
+      log(`Rejet d’en-tête: longueur annoncée=${length}, données reçues=${packet.length - QR_HEADER_SIZE}.`, "warn");
       return null;
     }
-    let assembly = assemblies.get(sid);
-    if (!assembly) {
-      assembly = { count, total, checksum, type, parts: new Map() };
-      assemblies.set(sid, assembly);
-      log(`Progression fragments sid=${sid}: 0/${count} reçus.`);
-    }
-    if (assembly.count !== count || assembly.total !== total || assembly.checksum !== checksum || assembly.type !== type) {
-      log(`Rejet fragment sid=${sid}: métadonnées incompatibles.`, "warn");
+    const binary = packet.slice(QR_HEADER_SIZE);
+    if (crc32(binary) !== checksum) {
+      log("Erreur de décodage QR: checksum invalide.", "error");
       return null;
     }
-    if (!assembly.parts.has(index)) assembly.parts.set(index, frame.slice(FRAME_HEADER_SIZE));
-    const received = assembly.parts.size;
-    log(`Progression fragments sid=${sid}: ${received}/${count} reçus.`);
-    if (received !== count) return { progress: received, count, sid };
-    const chunks = [];
-    let length = 0;
-    for (let i = 0; i < count; i++) {
-      const part = assembly.parts.get(i);
-      if (!part) return { progress: received, count, sid };
-      chunks.push(part);
-      length += part.length;
-    }
-    const binary = new Uint8Array(length);
-    let offset = 0;
-    for (const part of chunks) { binary.set(part, offset); offset += part.length; }
-    assemblies.delete(sid);
-    if (binary.length !== total || crc32(binary) !== checksum) {
-      log(`Erreur de décodage sid=${sid}: longueur ou CRC invalide.`, "error");
-      return null;
-    }
-    log(`Réassemblage sid=${sid} valide (${binary.length} octets, type=${type ? "réponse" : "offre"}).`);
-    return { binary, type, sid };
+    log(`Paquet QR valide (${binary.length} octets compressés, type=${type ? "réponse" : "offre"}).`);
+    return { binary, type };
   }
 
   function binaryToBase64(bytes) {
@@ -310,16 +266,23 @@
     return bytes;
   }
 
-  function renderQr(frame) {
+  function renderQr(packet) {
     if (typeof qrcode !== "function") throw new Error("La bibliothèque qrcode-generator n’a pas été chargée.");
+    if (packet.length > MAX_QR_BYTES) {
+      throw new Error(`Le contenu dépasse la capacité d’un QR unique (maximum ${MAX_QR_BYTES} octets au niveau L). Utilisez le copier-coller Base64.`);
+    }
     qrcode.stringToBytes = (text) => Array.from(text, (character) => character.charCodeAt(0) & 0xff);
-    const qr = qrcode(0, "M");
+    const qr = qrcode(0, "L");
     let binaryString = "";
-    for (let offset = 0; offset < frame.length; offset += 0x8000) {
-      binaryString += String.fromCharCode(...frame.subarray(offset, Math.min(frame.length, offset + 0x8000)));
+    for (let offset = 0; offset < packet.length; offset += 0x8000) {
+      binaryString += String.fromCharCode(...packet.subarray(offset, Math.min(packet.length, offset + 0x8000)));
     }
     qr.addData(binaryString, "Byte");
-    qr.make();
+    try {
+      qr.make();
+    } catch (error) {
+      throw new Error(`Impossible de générer un QR unique: ${errorText(error)}. Utilisez le copier-coller Base64.`);
+    }
     const canvas = $("qr-canvas");
     const context = canvas.getContext("2d");
     const modules = qr.getModuleCount();
@@ -335,9 +298,7 @@
         if (qr.isDark(row, column)) context.fillRect(margin + column * cell, margin + row * cell, cell, cell);
       }
     }
-    $("frame-label").textContent = `QR ${currentFrame + 1}/${qrFrames.length}`;
-    $("prev-frame").disabled = currentFrame <= 0;
-    $("next-frame").disabled = currentFrame >= qrFrames.length - 1;
+    $("qr-status").textContent = `QR unique · niveau L · ${packet.length} octets`;
   }
 
   function drawQrPlaceholder() {
@@ -351,13 +312,22 @@
     context.fillText("Le code QR apparaîtra ici", canvas.width / 2, canvas.height / 2);
   }
 
-  function showFrames(frames, binary, type) {
-    qrFrames = frames;
-    currentFrame = 0;
-    if (!frames.length) throw new Error("Aucune trame QR générée.");
-    renderQr(frames[0]);
+  function showQr(packet, binary, type) {
     $("base64-data").value = `WRTC1:${type ? "A" : "O"}:${binaryToBase64(binary)}`;
-    log(`QR affiché: ${frames.length} trame(s), premier QR ${frames[0].length} octets.`);
+    try {
+      renderQr(packet);
+    } catch (error) {
+      drawQrPlaceholder();
+      $("qr-status").textContent = "QR indisponible — copiez le code Base64";
+      throw error;
+    }
+    log(`QR unique affiché: ${packet.length} octets binaires; niveau de correction L.`);
+  }
+
+  function resetQrOutput() {
+    $("base64-data").value = "";
+    $("qr-status").textContent = "Un seul QR sera généré";
+    drawQrPlaceholder();
   }
 
   async function prepareLocalDescription(description, type) {
@@ -365,8 +335,8 @@
     const stripped = stripSdpForQr(filtered);
     localSdp = stripped;
     const binary = await compressSdpToBinary(stripped);
-    const frames = packBinaryQrFrames(binary, type);
-    showFrames(frames, binary, type);
+    const packet = packBinaryQr(binary, type);
+    showQr(packet, binary, type);
     log(`${type ? "Réponse" : "Offre"} SDP: ${encoder.encode(description.sdp).length} octets avant élagage; ${encoder.encode(stripped).length} après; ${binary.length} compressés.`);
   }
 
@@ -464,6 +434,7 @@
   }
 
   async function createOffer() {
+    resetQrOutput();
     setWorkflow("Création de l’invitation et collecte des candidats réseau…");
     try {
       const peer = createPeerConnection();
@@ -482,6 +453,7 @@
     if (!sdp || !/^v=0\r?\n/.test(sdp)) throw new Error("Le SDP décodé est vide ou invalide (ligne v=0 absente).");
     const peer = pc ?? createPeerConnection();
     if (type === 0) {
+      resetQrOutput();
       if (peer.signalingState !== "stable") {
         createPeerConnection();
       }
@@ -564,18 +536,17 @@
   }
 
   function handleFrame(frame) {
-    const result = unpackBinaryQrFrames(frame);
+    const now = Date.now();
+    const frameKey = `${frame.length}:${bytesToHex(frame)}`;
+    if (frameKey === lastQrFrameKey && now - lastQrFrameAt < 1200) return;
+    lastQrFrameKey = frameKey;
+    lastQrFrameAt = now;
+    const result = unpackBinaryQr(frame);
     if (!result) return;
-    if (result.progress !== undefined) {
-      const key = `${result.sid}:${result.progress}/${result.count}`;
-      if (key !== lastFrameKey) {
-        lastFrameKey = key;
-        $("camera-status").textContent = `Réception ${result.progress}/${result.count} fragment(s), sid=${result.sid}.`;
-      }
-      return;
-    }
-    lastFrameKey = "";
-    $("camera-status").textContent = `Trames reçues (${result.sid}); décodage…`;
+    const decodedKey = `${result.type}:${crc32(result.binary)}`;
+    if (decodedKey === lastProcessedQrKey) return;
+    lastProcessedQrKey = decodedKey;
+    $("camera-status").textContent = "QR reçu; décodage…";
     void processBinary(result.binary, result.type, "QR");
   }
 
@@ -626,6 +597,8 @@
     $("camera-status").textContent = "Caméra active; analyse limitée à un essai toutes les 240 ms.";
     scanTicks = 0;
     scanAttempts = 0;
+    lastQrFrameKey = "";
+    lastProcessedQrKey = "";
     scanLoop();
   }
 
@@ -684,24 +657,19 @@
     const stripped = stripSdpForQr(filtered);
     const strippedBytes = encoder.encode(stripped).length;
     const compressed = await compressSdpToBinary(stripped);
-    const frames = packBinaryQrFrames(compressed, 0);
-    const reconstructed = new Map();
-    let complete = null;
-    for (const frame of [...frames].reverse()) {
-      const result = unpackBinaryQrFrames(frame);
-      if (result?.binary) complete = result.binary;
-      if (result?.progress !== undefined) reconstructed.set(result.sid, result.progress);
-    }
-    if (!complete) throw new Error("Les fragments QR n’ont pas pu être reconstitués.");
-    const restoredSdp = await decompressSdp(complete);
+    const packet = packBinaryQr(compressed, 0);
+    const decoded = unpackBinaryQr(packet);
+    if (!decoded) throw new Error("Le paquet QR unique n’a pas pu être décodé.");
+    const restoredSdp = await decompressSdp(decoded.binary);
     const valid = /^v=0\r?\n/.test(restoredSdp) &&
+      decoded.type === 0 &&
       /m=application\b/.test(restoredSdp) &&
       /a=ice-ufrag:/.test(restoredSdp) &&
       /a=ice-pwd:/.test(restoredSdp) &&
       !/unrelated:strip-me/.test(restoredSdp) &&
       /typ relay/.test(restoredSdp);
     const ratio = originalBytes ? (compressed.length / originalBytes * 100).toFixed(1) : "0.0";
-    log(`Test cycle QR: avant=${originalBytes} octets; SDP élagué=${strippedBytes}; compressé=${compressed.length}; ratio=${ratio}%; trames=${frames.length}; SDP reconstruit=${valid ? "VALIDE" : "INVALIDE"}.`, valid ? "info" : "error");
+    log(`Test cycle QR unique: avant=${originalBytes} octets; SDP élagué=${strippedBytes}; compressé=${compressed.length}; ratio=${ratio}%; paquet=${packet.length} octets; correction L; SDP reconstruit=${valid ? "VALIDE" : "INVALIDE"}.`, valid ? "info" : "error");
     if (!valid) throw new Error("Le SDP reconstruit n’a pas passé la validation.");
   }
 
@@ -716,8 +684,6 @@
     });
   });
   $("stop-camera").addEventListener("click", stopCamera);
-  $("prev-frame").addEventListener("click", () => { if (currentFrame > 0) renderQr(qrFrames[--currentFrame]); });
-  $("next-frame").addEventListener("click", () => { if (currentFrame + 1 < qrFrames.length) renderQr(qrFrames[++currentFrame]); });
   $("copy-base64").addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText($("base64-data").value);
