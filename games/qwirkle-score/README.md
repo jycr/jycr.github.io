@@ -6,7 +6,7 @@
 - `styles/scoreboard.css` : scores, barre sticky, pavé numérique, historique.
 - `styles/modals.css` : modales, joueurs, archives, synchronisation, QR SVG plein écran.
 - `qr.js` : génération SVG vectoriel du QR code.
-- `sync-ui.js` : copie, partage Web Share, scan QR (caméra, résolution et zoom), plein écran QR, journal de diagnostic.
+- `sync-ui.js` : présence des connexions hôte, copie, partage Web Share, scan QR (caméra, résolution et zoom), plein écran QR, journal de diagnostic.
 - `app.js` : orchestration légère et liaison des événements.
 
 ## Diagnostic PeerJS

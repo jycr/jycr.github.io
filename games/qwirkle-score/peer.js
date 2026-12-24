@@ -62,7 +62,7 @@ function formatPeerError(err) {
   return `[${type}]${detail}`;
 }
 
-export function createPeerSync({ onStatus, onRemoteState, onLog, onIceFailed }) {
+export function createPeerSync({ onStatus, onRemoteState, onLog, onIceFailed, onPeerCount }) {
   let peer = null;
   let connections = [];
   let role = null;
@@ -76,6 +76,12 @@ export function createPeerSync({ onStatus, onRemoteState, onLog, onIceFailed }) 
   let iceFailedEmitted = false;
 
   const log = (msg) => onLog?.(msg);
+
+  function reportPeerCount() {
+    if (role === 'host') {
+      onPeerCount?.(connections.filter((conn) => conn.open).length);
+    }
+  }
 
   function summarizeIceStats(report) {
     const candidates = { local: {}, remote: {} };
@@ -137,6 +143,7 @@ export function createPeerSync({ onStatus, onRemoteState, onLog, onIceFailed }) 
 
   function disconnect(message = 'Déconnecté.') {
     manualDisconnect = true;
+    onPeerCount?.(0);
     role = null;
     roomToken = null;
     currentRoomId = null;
@@ -275,6 +282,7 @@ export function createPeerSync({ onStatus, onRemoteState, onLog, onIceFailed }) 
       if (!connections.includes(conn)) {
         connections.push(conn);
       }
+      reportPeerCount();
       iceFailedEmitted = false;
       log(`conn open (${side}) -> ${conn.peer}`);
       if (isHost && getLatestState) {
@@ -302,6 +310,7 @@ export function createPeerSync({ onStatus, onRemoteState, onLog, onIceFailed }) 
     conn.on('close', () => {
       iceDiagnostics.stop();
       connections = connections.filter((c) => c !== conn);
+      reportPeerCount();
       log(`conn close (${side}) -> ${conn.peer}`);
       if (!isHost && !manualDisconnect) {
         onStatus(false, 'Reconnexion...', 'Connexion fermée par l’hôte', {
@@ -459,6 +468,7 @@ export function createPeerSync({ onStatus, onRemoteState, onLog, onIceFailed }) 
 
   function startHost({ getState, onRoomReady }) {
     role = 'host';
+    onPeerCount?.(0);
     getLatestState = getState;
     roomToken = randomCode(8);
     currentRoomId = randomCode(6);
@@ -481,6 +491,7 @@ export function createPeerSync({ onStatus, onRemoteState, onLog, onIceFailed }) 
     }
 
     role = 'guest';
+    onPeerCount?.(0);
     getLatestState = getState;
     currentRoomId = parsed.roomId;
     roomToken = parsed.token;

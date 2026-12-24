@@ -24,6 +24,7 @@ export async function copyTextToClipboard(text) {
 export function createSyncUiController(els, { buildSvgQrCode, onInviteScanned }) {
   let currentInviteCode = '';
   let currentJoinUrl = '';
+  let connectedPeerCount = 0;
   let cameraStream = null;
   let scanTimer = null;
   let scanGeneration = 0;
@@ -222,12 +223,18 @@ export function createSyncUiController(els, { buildSvgQrCode, onInviteScanned })
     els.btnShareJoinUrl.classList.toggle('hidden', !(CAN_SHARE && hasSession));
   }
 
+  function setConnectedPeerCount(count) {
+    connectedPeerCount = count;
+    els.hostConnectionCount.textContent = `${count} ${count === 1 ? 'personne connectée' : 'personnes connectées'}`;
+  }
+
   function setHostInvite({ roomId, token, joinUrl }) {
     currentInviteCode = `${roomId}:${token}`;
     currentJoinUrl = joinUrl;
     els.roomIdDisplay.textContent = roomId;
     els.roomTokenDisplay.textContent = `Jeton : ${token}`;
     els.hostInfo.classList.remove('hidden');
+    setConnectedPeerCount(connectedPeerCount);
     setShareVisible(true);
     els.btnShareJoinUrl.textContent = SHARE_LABEL;
     els.btnCopyInviteCode.textContent = COPY_CODE_LABEL;
@@ -241,6 +248,7 @@ export function createSyncUiController(els, { buildSvgQrCode, onInviteScanned })
     els.hostInfo.classList.add('hidden');
     els.roomIdDisplay.textContent = '';
     els.roomTokenDisplay.textContent = '';
+    setConnectedPeerCount(0);
     setShareVisible(false);
     els.qrcodeContainer.replaceChildren();
     els.qrcodeFullscreenContainer.replaceChildren();
@@ -309,5 +317,13 @@ export function createSyncUiController(els, { buildSvgQrCode, onInviteScanned })
     els.modalSync.addEventListener('close', () => stopScanner());
   }
 
-  return { appendLog, clearLog, setHostInvite, resetHostInvite, stopScanner, bindEvents };
+  return {
+    appendLog,
+    clearLog,
+    setConnectedPeerCount,
+    setHostInvite,
+    resetHostInvite,
+    stopScanner,
+    bindEvents,
+  };
 }

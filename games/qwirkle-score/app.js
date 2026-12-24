@@ -57,6 +57,7 @@ const els = {
 	btnQrFullscreen: document.getElementById('btn-qrcode-fullscreen'),
 	modalQrFullscreen: document.getElementById('modal-qrcode-fullscreen'),
 	qrcodeFullscreenContainer: document.getElementById('qrcode-fullscreen-container'),
+	hostConnectionCount: document.getElementById('host-connection-count'),
 };
 
 const tpls = {
@@ -81,6 +82,7 @@ const syncUi = createSyncUiController(els, {
 
 const peerSync = createPeerSync({
 	onLog: syncUi.appendLog,
+	onPeerCount: syncUi.setConnectedPeerCount,
 	onStatus(online, label, message, {
 		activeSession = false,
 		connectionConfirmed = false,
