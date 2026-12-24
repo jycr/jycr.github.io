@@ -202,6 +202,12 @@ body {
   border: 1px solid var(--accent);
 }
 
+.btn-bonus[data-bonus="1"] {
+  background: var(--surface-alt);
+  color: var(--text-muted);
+  border: 1px solid var(--text-muted);
+}
+
 .btn-icon {
   background: var(--surface-alt);
   padding: 0.45rem 0.65rem;

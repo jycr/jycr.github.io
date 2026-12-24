@@ -219,6 +219,12 @@
 	border: 2px solid var(--danger);
 }
 
+.skip-turn-btn em {
+	font-size: 0.9rem;
+	font-weight: normal;
+	padding: 0.2rem 0 0 0.3rem;
+}
+
 .keypad {
 	display: grid;
 	grid-template-columns: repeat(3, 1fr);

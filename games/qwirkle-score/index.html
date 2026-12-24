@@ -73,15 +73,18 @@
 
 		<section id="input-section" class="card">
 			<div class="score-display-row">
+				<button id="btn-skip-turn" class="btn btn-secondary skip-turn-btn" type="button">
+					<span>Passe</span>
+					<em>(0 pt)</em>
+				</button>
 				<input id="score-input" type="text" inputmode="numeric" pattern="[0-9]*" readonly placeholder="0"
 					aria-label="Points du coup" />
 				<button id="btn-clear-score" class="btn btn-icon" type="button" title="Effacer">⌫</button>
 			</div>
 
 			<div class="turn-actions">
-				<button id="btn-skip-turn" class="btn btn-secondary skip-turn-btn" type="button">
-					<span>Passe</span>
-					<em>(0 pt)</em>
+				<button class="btn btn-bonus" data-bonus="1" type="button">
+					<span>+1</span>
 				</button>
 				<button class="btn btn-bonus" data-bonus="6" type="button">
 					<span>+6</span>
