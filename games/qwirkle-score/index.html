@@ -20,6 +20,9 @@
 	<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"
 		integrity="sha512-CNgIRecGo7nphbeZ04Sc13ka07paqdeTu0WR1IM4kNcpmBAUSHSQX0FslNhTDadL4O5SAGapGt4FodqL8My0mA=="
 		crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
+	<script src="https://cdnjs.cloudflare.com/ajax/libs/jsqr/1.4.0/jsQR.min.js"
+		integrity="sha512-km2iymd3n1jAWdN6++f1GnldlL9NWguUZjno1ipEzYzbY4pXjNh4LQ0/LuK8mCmi58kpGy6AmLS3xMhPdyGMFA=="
+		crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
 	<script type="module" src="./app.js"></script>
 </head>
 
@@ -196,6 +199,33 @@
 				<label for="join-code-input" class="hint">Rejoindre une partie existante :</label>
 				<input id="join-code-input" type="text" placeholder="Ex: SALON:JETON" required />
 				<button class="btn btn-secondary btn-block" type="submit">Rejoindre</button>
+				<button id="btn-scan-qr" class="btn btn-secondary btn-block" type="button">Scanner un QR code</button>
+				<div id="qr-scanner" class="qr-scanner hidden">
+					<details class="qr-camera-controls">
+						<summary>Contrôles avancés</summary>
+						<label for="qr-camera-select">Caméra</label>
+						<select id="qr-camera-select">
+							<option value="environment">Caméra arrière (automatique)</option>
+						</select>
+						<label for="qr-camera-quality">Qualité vidéo</label>
+						<select id="qr-camera-quality">
+							<option value="auto" selected>Automatique (recommandé)</option>
+							<option value="640x480">Basse — 640 × 480</option>
+							<option value="1280x720">Standard — 1280 × 720</option>
+							<option value="1920x1080">Haute — 1920 × 1080</option>
+						</select>
+						<div id="qr-zoom-control" class="qr-zoom-control">
+							<label for="qr-camera-zoom">Zoom</label>
+							<input id="qr-camera-zoom" type="range" min="1" max="1" step="0.1" value="1" disabled />
+							<p id="qr-camera-zoom-status" class="hint">Zoom non disponible sur cette caméra.</p>
+						</div>
+					</details>
+					<video id="qr-scan-video" autoplay playsinline muted></video>
+					<p id="qr-scan-status" class="hint" role="status">Recherche d’un QR code…</p>
+					<button id="btn-stop-qr-scan" class="btn btn-secondary btn-sm btn-block" type="button">
+						Arrêter le scan
+					</button>
+				</div>
 			</form>
 
 			<button id="btn-disconnect-peer" class="btn btn-danger btn-sm btn-block hidden" type="button">

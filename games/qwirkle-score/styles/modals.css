@@ -206,6 +206,56 @@
 	font-size: 0.95rem;
 }
 
+.qr-scanner {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+}
+
+.qr-camera-controls {
+	display: flex;
+	flex-direction: column;
+	gap: 0.4rem;
+	padding: 0.65rem;
+	border: 1px solid var(--border);
+	border-radius: 10px;
+	background: var(--surface);
+	font-size: 0.85rem;
+}
+
+.qr-camera-controls summary {
+	cursor: pointer;
+	font-weight: 600;
+}
+
+.qr-camera-controls select,
+.qr-camera-controls input[type="range"] {
+	width: 100%;
+}
+
+.qr-zoom-control {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+}
+
+.qr-camera-controls input[type="range"] {
+	accent-color: var(--primary);
+}
+
+.qr-camera-controls input[type="range"]:disabled {
+	opacity: 0.5;
+}
+
+.qr-scanner video {
+	width: min(100%, 420px);
+	max-height: 48dvh;
+	margin: 0 auto;
+	background: #000;
+	border-radius: 10px;
+	object-fit: cover;
+}
+
 .host-info {
 	display: flex;
 	flex-direction: column;

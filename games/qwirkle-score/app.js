@@ -37,6 +37,16 @@ const els = {
 	btnClearSyncLog: document.getElementById('btn-clear-sync-log'),
 	btnCopySyncLog: document.getElementById('btn-copy-sync-log'),
 	btnDisconnectPeer: document.getElementById('btn-disconnect-peer'),
+	joinCodeInput: document.getElementById('join-code-input'),
+	btnScanQr: document.getElementById('btn-scan-qr'),
+	qrScanner: document.getElementById('qr-scanner'),
+	qrScanVideo: document.getElementById('qr-scan-video'),
+	qrScanStatus: document.getElementById('qr-scan-status'),
+	btnStopQrScan: document.getElementById('btn-stop-qr-scan'),
+	qrCameraSelect: document.getElementById('qr-camera-select'),
+	qrCameraQuality: document.getElementById('qr-camera-quality'),
+	qrCameraZoom: document.getElementById('qr-camera-zoom'),
+	qrCameraZoomStatus: document.getElementById('qr-camera-zoom-status'),
 	hostInfo: document.getElementById('host-info'),
 	roomIdDisplay: document.getElementById('room-id-display'),
 	roomTokenDisplay: document.getElementById('room-token-display'),
@@ -61,7 +71,13 @@ const tpls = {
 	gameDetailCell: document.getElementById('tpl-game-detail-cell'),
 };
 
-const syncUi = createSyncUiController(els, { buildSvgQrCode });
+const syncUi = createSyncUiController(els, {
+	buildSvgQrCode,
+	onInviteScanned(inviteCode) {
+		els.joinCodeInput.value = inviteCode;
+		peerSync.joinGame(inviteCode, () => state);
+	},
+});
 
 const peerSync = createPeerSync({
 	onLog: syncUi.appendLog,

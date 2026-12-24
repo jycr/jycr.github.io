@@ -21,10 +21,187 @@ export async function copyTextToClipboard(text) {
   if (!ok) throw new Error('copy-failed');
 }
 
-export function createSyncUiController(els, { buildSvgQrCode }) {
+export function createSyncUiController(els, { buildSvgQrCode, onInviteScanned }) {
   let currentInviteCode = '';
   let currentJoinUrl = '';
+  let cameraStream = null;
+  let scanTimer = null;
+  let scanGeneration = 0;
   const logLines = [];
+  const scanCanvas = document.createElement('canvas');
+  const scanContext = scanCanvas.getContext('2d', { willReadFrequently: true });
+
+  function stopScanner({ hidePanel = true } = {}) {
+    scanGeneration += 1;
+    if (scanTimer !== null) window.clearTimeout(scanTimer);
+    scanTimer = null;
+    cameraStream?.getTracks().forEach((track) => track.stop());
+    cameraStream = null;
+    els.qrScanVideo.srcObject = null;
+    if (hidePanel) els.qrScanner.classList.add('hidden');
+  }
+
+  function setScanStatus(message) {
+    els.qrScanStatus.textContent = message;
+  }
+
+  function extractInviteCode(rawValue) {
+    const value = rawValue.trim();
+    try {
+      const url = new URL(value);
+      const invite = url.searchParams.get('join')
+        || new URLSearchParams(url.hash.slice(1)).get('join');
+      if (invite) return invite;
+    } catch {
+      // The QR may contain a plain SALON:JETON code instead of a URL.
+    }
+    return /^[^:\s]+:[^:\s]+$/.test(value) ? value : '';
+  }
+
+  function scanFrame() {
+    if (!cameraStream) return;
+    const video = els.qrScanVideo;
+    if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && video.videoWidth && video.videoHeight) {
+      scanCanvas.width = video.videoWidth;
+      scanCanvas.height = video.videoHeight;
+      scanContext.drawImage(video, 0, 0, scanCanvas.width, scanCanvas.height);
+      const image = scanContext.getImageData(0, 0, scanCanvas.width, scanCanvas.height);
+      const result = window.jsQR?.(image.data, image.width, image.height, {
+        inversionAttempts: 'dontInvert',
+      });
+      if (result) {
+        const inviteCode = extractInviteCode(result.data);
+        if (inviteCode) {
+          setScanStatus('Invitation détectée; connexion en cours…');
+          stopScanner();
+          els.syncMessage.textContent = 'Invitation QR détectée; connexion en cours…';
+          onInviteScanned(inviteCode);
+          return;
+        }
+        setScanStatus('QR code non reconnu. Présentez le QR d’invitation.');
+      }
+    }
+    scanTimer = window.setTimeout(scanFrame, 250);
+  }
+
+  async function populateCameraOptions(activeDeviceId) {
+    try {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      const previousSelection = els.qrCameraSelect.value;
+      const options = [new Option('Caméra arrière (automatique)', 'environment')];
+      const cameras = devices.filter((device) => device.kind === 'videoinput');
+      cameras.forEach((camera, index) => {
+        options.push(new Option(camera.label || `Caméra ${index + 1}`, camera.deviceId));
+      });
+      els.qrCameraSelect.replaceChildren(...options);
+      els.qrCameraSelect.value = previousSelection !== 'environment'
+        && cameras.some((camera) => camera.deviceId === previousSelection)
+        ? previousSelection
+        : cameras.some((camera) => camera.deviceId === activeDeviceId)
+          ? activeDeviceId
+          : 'environment';
+    } catch (error) {
+      appendLog(`Liste des caméras indisponible : ${error?.message || 'erreur inconnue'}`);
+    }
+  }
+
+  function configureZoom(track) {
+    const zoomControl = els.qrCameraZoom;
+    const zoomStatus = els.qrCameraZoomStatus;
+    try {
+      const capabilities = track.getCapabilities?.();
+      const zoom = capabilities?.zoom;
+      if (!zoom) {
+        zoomControl.disabled = true;
+        zoomStatus.textContent = 'Zoom non disponible sur cette caméra.';
+        return;
+      }
+      zoomControl.min = String(zoom.min);
+      zoomControl.max = String(zoom.max);
+      zoomControl.step = String(zoom.step || 0.1);
+      zoomControl.value = String(track.getSettings().zoom ?? zoom.min);
+      zoomControl.disabled = false;
+      zoomStatus.textContent = `De ${zoom.min}× à ${zoom.max}×`;
+    } catch (error) {
+      zoomControl.disabled = true;
+      zoomStatus.textContent = 'Impossible de lire les capacités de zoom de cette caméra.';
+      appendLog(`Capacités de zoom indisponibles : ${error?.message || 'erreur inconnue'}`);
+    }
+  }
+
+  async function applyZoom() {
+    const track = cameraStream?.getVideoTracks()[0];
+    if (!track || els.qrCameraZoom.disabled) return;
+    try {
+      await track.applyConstraints({ advanced: [{ zoom: Number(els.qrCameraZoom.value) }] });
+      els.qrCameraZoomStatus.textContent = `Zoom : ${els.qrCameraZoom.value}×`;
+    } catch (error) {
+      els.qrCameraZoomStatus.textContent = `Zoom impossible : ${error?.message || 'erreur inconnue'}`;
+      appendLog(`Réglage du zoom impossible : ${error?.message || 'erreur inconnue'}`);
+    }
+  }
+
+  async function startScanner() {
+    els.qrScanner.classList.remove('hidden');
+    if (typeof window.jsQR !== 'function') {
+      setScanStatus('Le lecteur QR est indisponible. Rechargez la page puis réessayez.');
+      appendLog('Lecteur QR indisponible (jsQR non chargé).');
+      return;
+    }
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setScanStatus('La caméra nécessite un navigateur compatible et une connexion HTTPS.');
+      return;
+    }
+    if (!scanContext) {
+      setScanStatus('Le lecteur QR ne peut pas démarrer sur cet appareil.');
+      return;
+    }
+
+    stopScanner({ hidePanel: false });
+    const requestGeneration = scanGeneration;
+    setScanStatus('Demande d’accès à la caméra…');
+    try {
+      const selectedCamera = els.qrCameraSelect.value;
+      const selectedQuality = els.qrCameraQuality.value;
+      const [width, height] = selectedQuality === 'auto'
+        ? []
+        : selectedQuality.split('x').map(Number);
+      const videoConstraints = {
+        ...(selectedCamera === 'environment'
+          ? { facingMode: { ideal: 'environment' } }
+          : { deviceId: { exact: selectedCamera } }),
+        ...(width && height ? { width: { ideal: width }, height: { ideal: height } } : {}),
+      };
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: videoConstraints,
+      });
+      if (requestGeneration !== scanGeneration) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      cameraStream = stream;
+      els.qrScanVideo.srcObject = cameraStream;
+      await els.qrScanVideo.play();
+      if (requestGeneration !== scanGeneration) return;
+      const activeTrack = stream.getVideoTracks()[0];
+      await populateCameraOptions(activeTrack?.getSettings().deviceId);
+      if (requestGeneration !== scanGeneration) return;
+      if (activeTrack) configureZoom(activeTrack);
+      setScanStatus('Recherche d’un QR code…');
+      scanFrame();
+    } catch (error) {
+      if (requestGeneration !== scanGeneration) return;
+      stopScanner({ hidePanel: false });
+      const message = error?.name === 'NotAllowedError'
+        ? 'Accès à la caméra refusé. Autorisez la caméra puis réessayez.'
+        : error?.name === 'NotFoundError'
+          ? 'Aucune caméra disponible sur cet appareil.'
+          : `Impossible d’ouvrir la caméra : ${error?.message || 'erreur inconnue'}`;
+      setScanStatus(message);
+      appendLog(message);
+    }
+  }
 
   function appendLog(message) {
     const time = new Date().toLocaleTimeString('fr-FR', { hour12: false });
@@ -124,7 +301,13 @@ export function createSyncUiController(els, { buildSvgQrCode }) {
     els.btnQrFullscreen.addEventListener('click', openFullscreenQr);
     els.qrcodeContainer.addEventListener('click', openFullscreenQr);
     els.modalQrFullscreen.addEventListener('click', () => els.modalQrFullscreen.close());
+    els.btnScanQr.addEventListener('click', () => { void startScanner(); });
+    els.btnStopQrScan.addEventListener('click', () => stopScanner());
+    els.qrCameraSelect.addEventListener('change', () => { if (cameraStream) void startScanner(); });
+    els.qrCameraQuality.addEventListener('change', () => { if (cameraStream) void startScanner(); });
+    els.qrCameraZoom.addEventListener('input', () => { void applyZoom(); });
+    els.modalSync.addEventListener('close', () => stopScanner());
   }
 
-  return { appendLog, clearLog, setHostInvite, resetHostInvite, bindEvents };
+  return { appendLog, clearLog, setHostInvite, resetHostInvite, stopScanner, bindEvents };
 }
