@@ -204,16 +204,19 @@
 	margin-bottom: 0.75rem;
 }
 
-.skip-turn-btn {
+.turn-actions .btn {
 	white-space: normal;
 	flex-direction: column;
-	color: var(--text);
-	border: 2px solid var(--danger);
 }
 
-.skip-turn-btn em {
+.turn-actions .btn em {
 	font-size: 1rem;
 	font-weight: 400;
+}
+
+.skip-turn-btn {
+	color: var(--text);
+	border: 2px solid var(--danger);
 }
 
 .keypad {
