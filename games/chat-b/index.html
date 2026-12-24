@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#10191d">
+  <title>Canal Bluetooth — Discussion</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font: 16px/1.5 system-ui, sans-serif;
+      --bg: #10191d;
+      --panel: #19272c;
+      --panel-soft: #1e3036;
+      --ink: #e8f0f2;
+      --muted: #a7b9bf;
+      --line: #395057;
+      --accent: #60d4b0;
+      --error: #ff8f91;
+      --warn: #ffd27b;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      color: var(--ink);
+      background: radial-gradient(ellipse at top, #20353b 0, var(--bg) 58rem);
+    }
+    main { width: min(720px, calc(100% - 2rem)); margin: 0 auto; padding: 2rem 0 4rem; }
+    header { margin-bottom: 2rem; }
+    .brand { color: var(--accent); font-weight: 850; letter-spacing: -.04em; }
+    .eyebrow { margin: 1.8rem 0 .4rem; color: var(--accent); font-size: .75rem; font-weight: 800; letter-spacing: .13em; }
+    h1 { margin: 0; font-size: clamp(2rem, 7vw, 3.2rem); line-height: 1.08; letter-spacing: -.045em; }
+    h2 { margin: 0; font-size: 1.15rem; }
+    p { margin: .55rem 0 1rem; color: var(--muted); }
+    .card { margin-top: 1rem; padding: 1.25rem; border: 1px solid var(--line); border-radius: 1rem; background: color-mix(in srgb, var(--panel) 95%, transparent); }
+    .notice { border-color: #786331; background: #30291a; }
+    .notice h2 { color: var(--warn); font-size: 1rem; }
+    .notice p { margin-bottom: 0; }
+    .row { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
+    button, input {
+      min-width: 0;
+      padding: .7rem .85rem;
+      border: 1px solid var(--line);
+      border-radius: .6rem;
+      color: var(--ink);
+      background: var(--panel-soft);
+      font: inherit;
+    }
+    button { cursor: pointer; font-weight: 700; }
+    button:hover:not(:disabled) { border-color: var(--accent); }
+    button.primary { border-color: var(--accent); color: #0e201a; background: var(--accent); }
+    button:disabled { opacity: .48; cursor: not-allowed; }
+    input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .status { margin-left: auto; color: var(--accent); font-size: .9rem; font-weight: 700; }
+    .status.error { color: var(--error); }
+    .status.warn { color: var(--warn); }
+    .small { color: var(--muted); font-size: .85rem; }
+    #messages {
+      display: flex;
+      min-height: 14rem;
+      max-height: 30rem;
+      flex-direction: column;
+      gap: .55rem;
+      overflow-y: auto;
+      padding: .8rem;
+      border: 1px solid var(--line);
+      border-radius: .7rem;
+      background: #0d1518;
+    }
+    .message { max-width: 85%; padding: .55rem .75rem; border-radius: .8rem; overflow-wrap: anywhere; background: var(--panel-soft); }
+    .message.sent { align-self: flex-end; color: #0e201a; background: var(--accent); }
+    .message-label { display: block; margin-bottom: .15rem; font-size: .72rem; font-weight: 800; opacity: .75; }
+    form { margin-top: .75rem; }
+    #message-input { flex: 1 1 200px; }
+    #chat-status { min-height: 1.3em; margin: .5rem 0 0; }
+    details { margin-top: 1rem; color: var(--muted); }
+    summary { width: fit-content; color: var(--accent); cursor: pointer; font-weight: 700; }
+    code { color: var(--ink); }
+    @media (max-width: 520px) {
+      main { width: min(100% - 1rem, 520px); padding-top: 1rem; }
+      .card { padding: 1rem; }
+      .status { flex-basis: 100%; margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="brand">Canal <span aria-hidden="true">·</span> Bluetooth</div>
+      <p class="eyebrow">MESSAGERIE BLE</p>
+      <h1>Une discussion, sans Internet.</h1>
+      <p>Connectez cette page à un périphérique Bluetooth Low Energy compatible UART pour envoyer et recevoir des messages.</p>
+    </header>
+
+    <section class="card notice" aria-labelledby="limitation-title">
+      <h2 id="limitation-title">À savoir avant de commencer</h2>
+      <p>Web Bluetooth ne permet pas à un navigateur de se comporter comme un périphérique Bluetooth. Deux personnes ne peuvent donc pas connecter directement deux pages web avec cette API seule. Cette page se connecte comme cliente à un appareil BLE qui expose le service UART Nordic (par exemple un microcontrôleur configuré pour cela). Les deux côtés doivent utiliser un protocole compatible.</p>
+    </section>
+
+    <section class="card" aria-labelledby="connection-title">
+      <h2 id="connection-title">Connexion Bluetooth</h2>
+      <p id="support-note" class="small">La connexion Bluetooth nécessite un navigateur compatible et une page servie en HTTPS ou sur localhost.</p>
+      <div class="row">
+        <button id="connect-button" class="primary" type="button">Choisir un appareil</button>
+        <button id="disconnect-button" type="button" disabled>Déconnecter</button>
+        <span id="connection-status" class="status" role="status" aria-live="polite">Non connecté</span>
+      </div>
+      <details>
+        <summary>Protocole attendu</summary>
+        <p>Service UART Nordic (NUS) : RX <code>6e400002-b5a3-f393-e0a9-e50e24dcca9e</code> en écriture et TX <code>6e400003-b5a3-f393-e0a9-e50e24dcca9e</code> avec notifications. Les messages sont du texte UTF-8 terminés par un saut de ligne.</p>
+      </details>
+    </section>
+
+    <section class="card" aria-labelledby="chat-title">
+      <h2 id="chat-title">Messages</h2>
+      <p class="small">Les messages ne sont pas enregistrés : ils disparaissent quand vous rechargez cette page.</p>
+      <div id="messages" role="log" aria-live="polite" aria-relevant="additions"></div>
+      <form id="message-form">
+        <div class="row">
+          <input id="message-input" type="text" maxlength="4000" autocomplete="off" placeholder="Écrivez un message…" aria-label="Votre message" disabled>
+          <button id="send-button" class="primary" type="submit" disabled>Envoyer</button>
+        </div>
+        <p id="chat-status" class="small" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const SERVICE_UUID = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
+      const RX_UUID = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";
+      const TX_UUID = "6e400003-b5a3-f393-e0a9-e50e24dcca9e";
+      const CHUNK_SIZE = 20;
+      const MAX_MESSAGE_BYTES = 4000;
+      const MAX_DISPLAYED_MESSAGES = 150;
+      const encoder = new TextEncoder();
+      let decoder = new TextDecoder();
+      const connectButton = document.getElementById("connect-button");
+      const disconnectButton = document.getElementById("disconnect-button");
+      const connectionStatus = document.getElementById("connection-status");
+      const supportNote = document.getElementById("support-note");
+      const messageInput = document.getElementById("message-input");
+      const sendButton = document.getElementById("send-button");
+      const messages = document.getElementById("messages");
+      const chatStatus = document.getElementById("chat-status");
+
+      let device = null;
+      let disconnectHandler = null;
+      let rxCharacteristic = null;
+      let txCharacteristic = null;
+      let incomingText = "";
+      let sending = false;
+
+      function setConnectionStatus(message, kind = "") {
+        connectionStatus.textContent = message;
+        connectionStatus.className = `status ${kind}`.trim();
+      }
+
+      function addMessage(text, sent) {
+        const bubble = document.createElement("div");
+        bubble.className = `message${sent ? " sent" : ""}`;
+        const label = document.createElement("span");
+        label.className = "message-label";
+        label.textContent = sent ? "Vous" : "Reçu";
+        const content = document.createElement("span");
+        content.textContent = text;
+        bubble.append(label, content);
+        messages.append(bubble);
+        while (messages.childElementCount > MAX_DISPLAYED_MESSAGES) {
+          messages.firstElementChild.remove();
+        }
+        messages.scrollTop = messages.scrollHeight;
+      }
+
+      function setChatReady(ready) {
+        messageInput.disabled = !ready;
+        sendButton.disabled = !ready || sending;
+        disconnectButton.disabled = !ready;
+      }
+
+      function clearConnection(message, kind = "") {
+        if (device && disconnectHandler) {
+          device.removeEventListener("gattserverdisconnected", disconnectHandler);
+        }
+        if (txCharacteristic) {
+          txCharacteristic.removeEventListener("characteristicvaluechanged", onNotification);
+        }
+        device = null;
+        disconnectHandler = null;
+        rxCharacteristic = null;
+        txCharacteristic = null;
+        incomingText = "";
+        decoder = new TextDecoder();
+        setChatReady(false);
+        setConnectionStatus(message, kind);
+      }
+
+      function onNotification(event) {
+        const value = event.target.value;
+        incomingText += decoder.decode(value, { stream: true });
+        if (incomingText.length > MAX_MESSAGE_BYTES) {
+          incomingText = "";
+          chatStatus.textContent = "Message reçu trop long : il a été ignoré.";
+          return;
+        }
+        let newlineIndex = incomingText.indexOf("\n");
+        while (newlineIndex !== -1) {
+          const line = incomingText.slice(0, newlineIndex).replace(/\r$/, "");
+          incomingText = incomingText.slice(newlineIndex + 1);
+          if (line) addMessage(line, false);
+          newlineIndex = incomingText.indexOf("\n");
+        }
+      }
+
+      async function connect() {
+        if (!window.isSecureContext) {
+          setConnectionStatus("Ouvrez cette page depuis HTTPS ou localhost.", "error");
+          return;
+        }
+        if (!navigator.bluetooth) {
+          setConnectionStatus("Web Bluetooth indisponible", "error");
+          return;
+        }
+        connectButton.disabled = true;
+        setConnectionStatus("Sélectionnez un appareil…");
+        chatStatus.textContent = "";
+        try {
+          const selectedDevice = await navigator.bluetooth.requestDevice({
+            filters: [{ services: [SERVICE_UUID] }]
+          });
+          device = selectedDevice;
+          disconnectHandler = () => clearConnection("Connexion interrompue.", "warn");
+          device.addEventListener("gattserverdisconnected", disconnectHandler);
+
+          setConnectionStatus("Connexion en cours…");
+          const server = await device.gatt.connect();
+          const service = await server.getPrimaryService(SERVICE_UUID);
+          rxCharacteristic = await service.getCharacteristic(RX_UUID);
+          txCharacteristic = await service.getCharacteristic(TX_UUID);
+          txCharacteristic.addEventListener("characteristicvaluechanged", onNotification);
+          await txCharacteristic.startNotifications();
+
+          setChatReady(true);
+          setConnectionStatus(`Connecté${device.name ? ` à ${device.name}` : ""}`);
+          chatStatus.textContent = "Connexion prête.";
+        } catch (error) {
+          const wasCancelled = error.name === "NotFoundError";
+          if (device?.gatt?.connected) device.gatt.disconnect();
+          clearConnection(
+            wasCancelled ? "Sélection annulée." : `Connexion impossible : ${error.message}`,
+            wasCancelled ? "warn" : "error"
+          );
+        } finally {
+          connectButton.disabled = false;
+        }
+      }
+
+      async function sendMessage(event) {
+        event.preventDefault();
+        const text = messageInput.value.trim();
+        if (!text || !rxCharacteristic || sending) return;
+
+        const payload = encoder.encode(`${text}\n`);
+        if (payload.length > MAX_MESSAGE_BYTES) {
+          chatStatus.textContent = "Ce message dépasse la taille maximale autorisée.";
+          return;
+        }
+
+        sending = true;
+        sendButton.disabled = true;
+        chatStatus.textContent = "Envoi…";
+        try {
+          for (let offset = 0; offset < payload.length; offset += CHUNK_SIZE) {
+            const chunk = payload.slice(offset, offset + CHUNK_SIZE);
+            if (rxCharacteristic.properties.write) {
+              await rxCharacteristic.writeValueWithResponse(chunk);
+            } else if (rxCharacteristic.properties.writeWithoutResponse) {
+              await rxCharacteristic.writeValueWithoutResponse(chunk);
+            } else {
+              throw new Error("La caractéristique RX n’accepte pas l’écriture.");
+            }
+          }
+          addMessage(text, true);
+          messageInput.value = "";
+          chatStatus.textContent = "Message envoyé.";
+        } catch (error) {
+          chatStatus.textContent = `Échec de l’envoi : ${error.message}`;
+        } finally {
+          sending = false;
+          sendButton.disabled = !rxCharacteristic;
+        }
+      }
+
+      if (!navigator.bluetooth) {
+        connectButton.disabled = true;
+        supportNote.textContent = "Web Bluetooth n’est pas disponible dans ce navigateur. Essayez un navigateur compatible, sur HTTPS ou localhost.";
+        supportNote.classList.add("status", "error");
+      } else if (!window.isSecureContext) {
+        connectButton.disabled = true;
+        supportNote.textContent = "Cette page doit être ouverte depuis HTTPS ou localhost pour accéder au Bluetooth.";
+        supportNote.classList.add("status", "error");
+      }
+
+      connectButton.addEventListener("click", connect);
+      disconnectButton.addEventListener("click", () => {
+        if (device?.gatt?.connected) device.gatt.disconnect();
+        clearConnection("Déconnecté.");
+      });
+      document.getElementById("message-form").addEventListener("submit", sendMessage);
+    })();
+  </script>
+</body>
+</html>

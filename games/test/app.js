@@ -546,7 +546,8 @@
     const decodedKey = `${result.type}:${crc32(result.binary)}`;
     if (decodedKey === lastProcessedQrKey) return;
     lastProcessedQrKey = decodedKey;
-    $("camera-status").textContent = "QR reçu; décodage…";
+    stopCamera();
+    $("camera-status").textContent = "QR lu; caméra arrêtée. Décodage…";
     void processBinary(result.binary, result.type, "QR");
   }
 
