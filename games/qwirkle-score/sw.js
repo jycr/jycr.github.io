@@ -12,6 +12,9 @@ const ASSETS = [
     './qr.js',
     './sync-ui.js',
     './manifest.json',
+    './apple-touch-icon.png',
+    './icon-192.png',
+    './icon-512.png',
     './icon.svg',
 ];
 
