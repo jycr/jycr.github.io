@@ -491,18 +491,23 @@ h2 {
 
 .suit-button {
   min-height: 55px;
+  transform: scale(.5);
   border: 1px solid #68756d;
   border-radius: 12px;
   background: #fff;
   color: #17241f;
   cursor: pointer;
   font-size: 26px;
+  opacity: .5;
+  transition: opacity 1s ease, transform 1s ease;
 }
 
 .suit-button.selected {
+  transform: scale(1);
   border: 2px solid #155840;
   background: #fff;
   box-shadow: inset 0 0 0 1px #155840;
+  opacity: 1;
 }
 
 .suit-button.red {
@@ -765,6 +770,7 @@ select,
   position: relative;
   min-width: 0;
   min-height: 58px;
+  transform: scale(.5);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -775,6 +781,8 @@ select,
   background: #fff;
   color: #17241f;
   cursor: pointer;
+  opacity: .5;
+  transition: opacity 1s ease, transform 1s ease;
 }
 
 .card-tile .card-rank {
@@ -806,12 +814,30 @@ select,
   background: #fff;
 }
 
-.card-tile.fallen {
+.card-tile.selected {
+  z-index: 1;
+  transform: scale(1);
   opacity: 1;
-  border-color: #56665c;
+  border-color: #155840;
+  box-shadow: 0 0 0 1px #155840;
+  text-decoration: none;
   background: #fff;
-  color: #46564c;
-  text-decoration: line-through;
+}
+
+.card-tile.selected::after {
+  position: absolute;
+  top: 5px;
+  right: 7px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #155840;
+  content: "";
+}
+
+.card-grid {
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 5px;
 }
 
 .card-tile:disabled {
@@ -821,20 +847,11 @@ select,
   cursor: not-allowed;
 }
 
-.card-grid {
-  grid-template-columns: repeat(8, minmax(0, 1fr));
-  gap: 5px;
-}
-
-.card-tile.fallen::after {
-  position: absolute;
-  top: 5px;
-  right: 7px;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--green);
-  content: "";
+@media (prefers-reduced-motion: reduce) {
+  .suit-button,
+  .card-tile {
+    transition: none;
+  }
 }
 
 .card-grid.compact {

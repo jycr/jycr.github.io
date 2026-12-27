@@ -186,7 +186,7 @@ function renderTrumpPicker() {
 function createCardButton(card, selected, compact = false) {
   const button = document.createElement("button");
   button.type = "button";
-  button.className = `card-tile${card.red ? " red" : ""}${card.suit === state.activeRound?.trump ? " trump-card" : ""}${selected ? " fallen" : ""}`;
+  button.className = `card-tile${card.red ? " red" : ""}${card.suit === state.activeRound?.trump ? " trump-card" : ""}${selected ? " selected" : ""}`;
   button.setAttribute("aria-pressed", String(selected));
   button.setAttribute("aria-label", `${card.rank} ${card.suit}, ${cardValue(card, state.activeRound?.trump || "♠")} points${selected ? ", tombée" : ""}`);
   const rank = document.createElement("span");
