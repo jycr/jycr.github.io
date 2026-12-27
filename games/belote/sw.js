@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "belote-pwa-";
-const CACHE_VERSION = `${CACHE_PREFIX}28`;
+const CACHE_VERSION = `${CACHE_PREFIX}29`;
 const ASSETS = [
   "./",
   "./index.html",
