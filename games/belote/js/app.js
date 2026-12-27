@@ -5,9 +5,14 @@ import { createInitialState, loadState, saveState } from "./storage.js";
 const state = loadState();
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
+const SUIT_EMOJIS = { "♠": "♠️", "♥": "♥️", "♣": "♣️", "♦": "♦️" };
 const teamColors = ["#27765b", "#8a5c0b"];
 let editingRoundId = null;
 let toastTimer;
+
+function cloneTemplate(id) {
+  return document.getElementById(id).content.firstElementChild.cloneNode(true);
+}
 
 function clone(value) {
   return JSON.parse(JSON.stringify(value));
@@ -26,16 +31,8 @@ function toast(message) {
 }
 
 function createSuitEmoji(symbol) {
-  const emojis = {
-    "♠": "♠️",
-    "♥": "♥️",
-    "♣": "♣️",
-    "♦": "♦️"
-  };
-  const span = document.createElement("span");
-  span.className = "suit-emoji";
-  span.setAttribute("aria-hidden", "true");
-  span.textContent = emojis[symbol];
+  const span = cloneTemplate("suit-emoji-template");
+  span.textContent = SUIT_EMOJIS[symbol];
   return span;
 }
 
@@ -79,37 +76,19 @@ function renderScore() {
   scoreboard.replaceChildren();
 
   totals.forEach((total, index) => {
-    const card = document.createElement("article");
-    card.className = `team-score${lead === index ? " leading" : ""}`;
+    const card = cloneTemplate("team-score-template");
+    card.classList.toggle("leading", lead === index);
     card.style.setProperty("--team-color", teamColors[index]);
-    const name = document.createElement("span");
-    name.className = "team-name";
-    name.textContent = teamNames()[index];
-    const amount = document.createElement("strong");
-    amount.className = "team-total";
-    amount.textContent = total.toLocaleString("fr-FR");
-    const progress = document.createElement("progress");
-    progress.className = "team-progress";
+    card.querySelector(".team-name").textContent = teamNames()[index];
+    card.querySelector(".team-total").textContent = total.toLocaleString("fr-FR");
+    const progress = card.querySelector(".team-progress");
     progress.max = goal;
     progress.value = Math.min(goal, Math.max(0, total));
     progress.setAttribute("aria-label", `Progression de ${teamNames()[index]}`);
     progress.textContent = `${Math.min(goal, Math.max(0, total))} sur ${goal} points`;
     progress.style.setProperty("--team-color", teamColors[index]);
-    const goalLabel = document.createElement("div");
-    goalLabel.className = "team-target";
-    goalLabel.textContent = `sur ${goal.toLocaleString("fr-FR")} pts`;
-    card.append(name);
-    if (lead === index) {
-      const crown = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-      crown.setAttribute("viewBox", "0 0 24 24");
-      crown.setAttribute("width", "17");
-      crown.setAttribute("height", "17");
-      crown.setAttribute("aria-label", "En tête");
-      crown.innerHTML = '<path fill="currentColor" d="m3 8 4 3 5-6 5 6 4-3-2 10H5L3 8Zm3 12h12v2H6z"/>';
-      crown.style.cssText = "position:absolute;right:15px;top:17px;color:var(--gold)";
-      card.append(crown);
-    }
-    card.append(amount, progress, goalLabel);
+    card.querySelector(".team-target").textContent = `sur ${goal.toLocaleString("fr-FR")} pts`;
+    card.querySelector(".team-crown").classList.toggle("hidden", lead !== index);
     scoreboard.append(card);
   });
 
@@ -117,19 +96,14 @@ function renderScore() {
   $("#round-count").textContent = String(state.rounds.length);
   const dealer = teamNames()[state.dealer];
   const nextDealer = teamNames()[1 - state.dealer];
-  $("#dealer-note").innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="m3 8 4 3 5-6 5 6 4-3-2 10H5L3 8Zm3 12h12v2H6z"/></svg><span>Donneur : <strong>${escapeHtml(dealer)}</strong></span><svg class="rotation-arrow" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5m8-3a6 6 0 0 0-10-2L4 9m16 6-3 2a6 6 0 0 1-10-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Ensuite : <strong>${escapeHtml(nextDealer)}</strong></span>`;
+  $("#dealer-name").textContent = dealer;
+  $("#next-dealer").textContent = nextDealer;
   $("#start-label").textContent = state.activeRound
     ? (editingRoundId ? "Reprendre la modification" : "Reprendre la manche")
     : "Démarrer une manche";
   $("#game-message").textContent = totals.some((total) => total >= goal)
     ? `${teamNames()[totals[0] >= goal && totals[0] >= totals[1] ? 0 : 1]} a atteint l’objectif.`
     : "";
-}
-
-function escapeHtml(text) {
-  return String(text).replace(/[&<>"']/g, (character) => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-  })[character]);
 }
 
 function renderOptionButtons(container, selectedValue, options, onSelect) {
@@ -149,21 +123,18 @@ function renderOptionButtons(container, selectedValue, options, onSelect) {
 }
 
 function createRadioChoice({ name, id, value, label, selectedValue, onChange, className = "" }) {
-  const wrapper = document.createElement("label");
-  wrapper.className = `choice-option${className ? ` ${className}` : ""}`;
-  const input = document.createElement("input");
-  input.className = "choice-input";
-  input.type = "radio";
+  const wrapper = cloneTemplate("radio-choice-template");
+  const input = wrapper.querySelector("input");
+  const text = wrapper.querySelector("span");
+  if (className) wrapper.classList.add(...className.split(" "));
   input.name = name;
   input.id = id;
   input.value = value === null ? "" : String(value);
   input.checked = String(selectedValue) === String(value);
-  const text = document.createElement("span");
   text.textContent = label;
   input.addEventListener("change", () => {
     if (input.checked) onChange(value, id);
   });
-  wrapper.append(input, text);
   return { wrapper, input };
 }
 
@@ -218,27 +189,18 @@ function renderTrumpPicker() {
 }
 
 function createCardChoice(card, checked, compact = false, cardSet = "memo") {
-  const label = document.createElement("label");
-  label.className = `card-tile${card.red ? " red" : ""}${card.suit === state.activeRound?.trump ? " trump-card" : ""}`;
-  const input = document.createElement("input");
-  input.className = "choice-input card-checkbox";
-  input.type = "checkbox";
+  const label = cloneTemplate("card-choice-template");
+  label.classList.toggle("red", card.red);
+  label.classList.toggle("trump-card", card.suit === state.activeRound?.trump);
+  const input = label.querySelector("input");
   input.id = `${cardSet}-card-${card.id}`;
   input.checked = checked;
   input.setAttribute("aria-label", `${card.rank} ${card.suit}, ${cardValue(card, state.activeRound?.trump || "♠")} points`);
-  const rank = document.createElement("span");
-  rank.className = "card-rank";
-  rank.textContent = card.rank;
-  const suit = document.createElement("span");
-  suit.className = "card-suit";
-  suit.append(createSuitEmoji(card.suit));
-  if (!compact) {
-    const value = document.createElement("span");
-    value.className = "card-value";
-    value.textContent = String(cardValue(card, state.activeRound?.trump || "♠"));
-    suit.append(value);
-  }
-  label.append(input, rank, suit);
+  label.querySelector(".card-rank").textContent = card.rank;
+  label.querySelector(".suit-emoji").textContent = SUIT_EMOJIS[card.suit];
+  const value = label.querySelector(".card-value");
+  value.textContent = String(cardValue(card, state.activeRound?.trump || "♠"));
+  value.classList.toggle("hidden", compact);
   return { label, input };
 }
 
@@ -246,15 +208,10 @@ function renderPointInputs() {
   const container = $("#point-inputs");
   container.replaceChildren();
   teamNames().forEach((name, index) => {
-    const label = document.createElement("label");
-    label.className = "point-field";
-    const caption = document.createElement("span");
+    const label = cloneTemplate("point-field-template");
+    const caption = label.querySelector("span");
     caption.textContent = name;
-    const input = document.createElement("input");
-    input.type = "number";
-    input.min = "0";
-    input.step = "1";
-    input.inputMode = "numeric";
+    const input = label.querySelector("input");
     input.setAttribute("aria-label", `Points de ${name}`);
     input.value = String(state.activeRound.points[index] ?? 0);
     input.addEventListener("input", () => {
@@ -268,7 +225,6 @@ function renderPointInputs() {
       updateRoundResult();
       persist();
     });
-    label.append(caption, input);
     container.append(label);
   });
 }
@@ -317,7 +273,11 @@ function getRoundResult() {
 function updateRoundResult() {
   const result = getRoundResult();
   const resultDescription = describeRoundResult(result, teamNames());
-  $("#result-preview").innerHTML = `<strong>${result.scores[0]} — ${result.scores[1]}</strong><br>${escapeHtml(teamNames()[0])} · ${escapeHtml(teamNames()[1])}<br>${escapeHtml(resultDescription)}${result.reportPot > 0 ? `<br>Cagnotte reportée : ${result.reportPot} pts` : ""}`;
+  $("#result-score").textContent = `${result.scores[0]} — ${result.scores[1]}`;
+  $("#result-teams").textContent = `${teamNames()[0]} · ${teamNames()[1]}`;
+  $("#result-description").textContent = resultDescription;
+  $("#result-report").classList.toggle("hidden", result.reportPot <= 0);
+  $("#result-report-points").textContent = String(result.reportPot);
   const warning = $("#points-warning");
   const outOfBalance = result.pointTotal !== 162 && !state.activeRound.capot;
   warning.classList.toggle("hidden", !outOfBalance);
@@ -332,15 +292,11 @@ function renderRound() {
   const roundNumber = editingRoundId ? roundsIndex(editingRoundId) + 1 : state.rounds.length + 1;
   $("#round-title").textContent = editingRoundId ? "Modifier une donne" : "Manche en cours";
   $("#round-number").textContent = `Manche ${roundNumber}`;
-  const banner = $("#round-banner");
   const suit = SUITS.find((entry) => entry.symbol === round.trump);
-  banner.replaceChildren();
-  const label = document.createElement("strong");
-  label.textContent = `Atout ${suit.name} · Preneur : ${teamNames()[round.taker]}`;
-  const symbol = document.createElement("span");
-  symbol.className = `trump-symbol${suit.red ? " red" : ""}`;
-  symbol.append(createSuitEmoji(suit.symbol));
-  banner.append(label, symbol);
+  $("#round-banner-label").textContent = `Atout ${suit.name} · Preneur : ${teamNames()[round.taker]}`;
+  const symbol = $("#round-banner-symbol");
+  symbol.classList.toggle("red", suit.red);
+  symbol.querySelector(".suit-emoji").textContent = SUIT_EMOJIS[suit.symbol];
 
   renderTakerPicker();
   renderTrumpPicker();
@@ -444,54 +400,22 @@ function renderHistory() {
   $("#undo-round").style.opacity = state.rounds.length ? "1" : ".5";
 
   [...state.rounds].reverse().forEach((round) => {
-    const entry = document.createElement("article");
-    entry.className = "history-entry";
-    const top = document.createElement("div");
-    top.className = "history-top";
-    const meta = document.createElement("span");
-    meta.className = "history-meta";
-    meta.textContent = `Donne ${roundsIndex(round.id) + 1} · ${formatDate(round.createdAt)} · Donneur : ${round.teamNames[round.dealer]}`;
-    const trump = document.createElement("strong");
-    trump.className = `history-trump${["♥", "♦"].includes(round.trump) ? " red" : ""}`;
-    trump.append(createSuitEmoji(round.trump));
-    top.append(meta, trump);
-
-    const scoreLine = document.createElement("div");
-    scoreLine.className = "history-scores";
-    [0, 1].forEach((team) => {
-      const score = document.createElement("span");
-      score.textContent = `${round.scores[team]} · ${round.teamNames[team]}`;
-      scoreLine.append(score);
-      if (team === 0) {
-        const separator = document.createElement("em");
-        separator.textContent = "—";
-        scoreLine.append(separator);
-      }
-    });
-    const badges = document.createElement("div");
-    badges.className = "badges";
+    const entry = cloneTemplate("history-entry-template");
+    entry.querySelector(".history-meta").textContent = `Donne ${roundsIndex(round.id) + 1} · ${formatDate(round.createdAt)} · Donneur : ${round.teamNames[round.dealer]}`;
+    const trump = entry.querySelector(".history-trump");
+    trump.classList.toggle("red", ["♥", "♦"].includes(round.trump));
+    trump.querySelector(".suit-emoji").textContent = SUIT_EMOJIS[round.trump];
+    entry.querySelector(".history-scores span:first-child").textContent = `${round.scores[0]} · ${round.teamNames[0]}`;
+    entry.querySelector(".history-scores span:last-child").textContent = `${round.scores[1]} · ${round.teamNames[1]}`;
+    const badges = entry.querySelector(".badges");
     roundBadges(round).forEach(([text, warning]) => {
-      const badge = document.createElement("span");
-      badge.className = `badge${warning ? " warning-badge" : ""}`;
-      if (text === "Dedans") {
-        const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-        icon.setAttribute("viewBox", "0 0 16 16");
-        icon.setAttribute("aria-hidden", "true");
-        icon.innerHTML = '<path d="M8 2v10m-4-4 4 4 4-4"/>';
-        badge.append(icon);
-      }
-      badge.append(document.createTextNode(text));
+      const badge = cloneTemplate("history-badge-template");
+      badge.classList.toggle("warning-badge", warning);
+      badge.querySelector(".badge-icon").classList.toggle("hidden", text !== "Dedans");
+      badge.querySelector(".badge-label").textContent = text;
       badges.append(badge);
     });
-    const actions = document.createElement("div");
-    actions.className = "history-actions";
-    const edit = document.createElement("button");
-    edit.className = "small-button";
-    edit.type = "button";
-    edit.textContent = "Modifier";
-    edit.addEventListener("click", () => editRound(round.id));
-    actions.append(edit);
-    entry.append(top, scoreLine, badges, actions);
+    entry.querySelector(".small-button").addEventListener("click", () => editRound(round.id));
     list.append(entry);
   });
 }

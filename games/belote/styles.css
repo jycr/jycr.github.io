@@ -220,6 +220,13 @@ h2 {
   background: var(--green-soft);
 }
 
+.team-crown {
+  position: absolute;
+  top: 17px;
+  right: 15px;
+  color: var(--gold);
+}
+
 .team-name {
   display: block;
   max-width: 100%;

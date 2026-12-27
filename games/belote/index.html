@@ -55,7 +55,12 @@
         <label class="sr-only" for="goal-input">Objectif de points</label>
         <div class="goal-control"><input id="goal-input" type="number" min="100" step="100" inputmode="numeric"><span>pts</span></div>
       </div>
-      <div class="dealer-note" id="dealer-note"></div>
+      <div class="dealer-note" id="dealer-note">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="m3 8 4 3 5-6 5 6 4-3-2 10H5L3 8Zm3 12h12v2H6z"/></svg>
+        <span>Donneur : <strong id="dealer-name"></strong></span>
+        <svg class="rotation-arrow" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5m8-3a6 6 0 0 0-10-2L4 9m16 6-3 2a6 6 0 0 1-10-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>Ensuite : <strong id="next-dealer"></strong></span>
+      </div>
       <button class="button button-primary button-large full-width" id="start-round">
         <span class="button-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
@@ -74,7 +79,10 @@
           <span class="round-number" id="round-number"></span>
         </div>
       </div>
-      <div class="round-banner" id="round-banner"></div>
+      <div class="round-banner" id="round-banner">
+        <strong id="round-banner-label"></strong>
+        <span class="trump-symbol" id="round-banner-symbol"><span class="suit-emoji" aria-hidden="true"></span></span>
+      </div>
       <div class="panel">
         <h2>Qui prend ?</h2>
         <div class="segmented" id="taker-picker" role="radiogroup" aria-label="Camp preneur"></div>
@@ -117,7 +125,12 @@
         <h2>Bonus</h2>
         <span class="field-label">Belote / Rebelote (+20)</span>
         <div class="segmented option-buttons" id="belote-owner-buttons" role="radiogroup" aria-label="Camp ayant la belote et rebelote"></div>
-        <div class="result-preview" id="result-preview" aria-live="polite"></div>
+        <div class="result-preview" id="result-preview" aria-live="polite">
+          <strong id="result-score"></strong><br>
+          <span id="result-teams"></span><br>
+          <span id="result-description"></span>
+          <span id="result-report" class="hidden"><br>Cagnotte reportée : <strong id="result-report-points"></strong> pts</span>
+        </div>
         <p class="warning hidden" id="points-warning" role="status"></p>
       </div>
       <div class="round-actions">
@@ -185,5 +198,46 @@
     </a>
   </footer>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <template id="team-score-template">
+    <article class="team-score">
+      <span class="team-name"></span>
+      <svg class="team-crown hidden" viewBox="0 0 24 24" width="17" height="17" aria-label="En tête"><path fill="currentColor" d="m3 8 4 3 5-6 5 6 4-3-2 10H5L3 8Zm3 12h12v2H6z"/></svg>
+      <strong class="team-total"></strong>
+      <progress class="team-progress"></progress>
+      <div class="team-target"></div>
+    </article>
+  </template>
+  <template id="suit-emoji-template"><span class="suit-emoji" aria-hidden="true"></span></template>
+  <template id="radio-choice-template">
+    <label class="choice-option"><input class="choice-input" type="radio"><span></span></label>
+  </template>
+  <template id="card-choice-template">
+    <label class="card-tile">
+      <input class="choice-input card-checkbox" type="checkbox">
+      <span class="card-rank"></span>
+      <span class="card-suit"><span class="suit-emoji" aria-hidden="true"></span><span class="card-value"></span></span>
+    </label>
+  </template>
+  <template id="point-field-template">
+    <label class="point-field"><span></span><input type="number" min="0" step="1" inputmode="numeric"></label>
+  </template>
+  <template id="history-entry-template">
+    <article class="history-entry">
+      <div class="history-top">
+        <span class="history-meta"></span>
+        <strong class="history-trump"><span class="suit-emoji" aria-hidden="true"></span></strong>
+      </div>
+      <div class="history-scores"><span></span><em>—</em><span></span></div>
+      <div class="badges"></div>
+      <div class="history-actions"><button class="small-button" type="button">Modifier</button></div>
+    </article>
+  </template>
+  <template id="history-badge-template">
+    <span class="badge">
+      <svg class="badge-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v10m-4-4 4 4 4-4"/></svg>
+      <span class="badge-label"></span>
+    </span>
+  </template>
 </body>
 </html>
