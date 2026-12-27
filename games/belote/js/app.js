@@ -7,8 +7,10 @@ const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
 const SUIT_EMOJIS = { "♠": "♠️", "♥": "♥️", "♣": "♣️", "♦": "♦️" };
 const teamColors = ["#27765b", "#8a5c0b"];
+const VIEW_NAMES = new Set(["score", "round", "memo", "history", "settings"]);
 let editingRoundId = null;
 let toastTimer;
+let currentViewName = null;
 
 function cloneTemplate(id) {
   return document.getElementById(id).content.firstElementChild.cloneNode(true);
@@ -513,13 +515,17 @@ function undoLastRound() {
   toast("Dernière donne annulée.");
 }
 
-function navigate(viewName) {
+function navigate(viewName, updateUrl = true) {
+  if (updateUrl && window.location.hash !== `#${viewName}`) {
+    window.history.pushState(null, "", `#${viewName}`);
+  }
+  currentViewName = viewName;
   $$(".view").forEach((view) => view.classList.toggle("active", view.id === `view-${viewName}`));
-  $$(".nav-item").forEach((button) => {
-    const active = button.dataset.view === viewName;
-    button.classList.toggle("active", active);
-    if (active) button.setAttribute("aria-current", "page");
-    else button.removeAttribute("aria-current");
+  $$(".nav-item").forEach((link) => {
+    const active = link.dataset.view === viewName;
+    link.classList.toggle("active", active);
+    if (active) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
   });
   if (viewName === "round" && !state.activeRound) {
     state.activeRound = newRound();
@@ -531,6 +537,16 @@ function navigate(viewName) {
   if (viewName === "history") renderHistory();
   if (viewName === "score") renderScore();
   window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function viewFromHash() {
+  const viewName = window.location.hash.slice(1);
+  return VIEW_NAMES.has(viewName) ? viewName : null;
+}
+
+function syncNavigationFromLocation() {
+  const viewName = viewFromHash() || (state.activeRound ? "round" : "score");
+  if (viewName !== currentViewName) navigate(viewName, false);
 }
 
 function renderSettings() {
@@ -551,7 +567,8 @@ function renderAll() {
 }
 
 function bindEvents() {
-  $$(".nav-item").forEach((button) => button.addEventListener("click", () => navigate(button.dataset.view)));
+  window.addEventListener("hashchange", syncNavigationFromLocation);
+  window.addEventListener("popstate", syncNavigationFromLocation);
   $("#start-round").addEventListener("click", () => {
     if (!state.activeRound) {
       state.activeRound = newRound();
@@ -651,12 +668,8 @@ function bindEvents() {
 
 function restoreCurrentView() {
   renderAll();
-  if (state.activeRound) {
-    navigate("round");
-    $("#start-label").textContent = editingRoundId ? "Reprendre la modification" : "Reprendre la manche";
-  } else {
-    navigate("score");
-  }
+  const viewName = viewFromHash() || (state.activeRound ? "round" : "score");
+  navigate(viewName, false);
 }
 
 bindEvents();
