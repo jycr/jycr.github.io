@@ -18,6 +18,11 @@ function clone(value) {
   return JSON.parse(JSON.stringify(value));
 }
 
+function cardsInSuitColumns(cards) {
+  const columns = SUITS.map((suit) => cards.filter((card) => card.suit === suit.symbol));
+  return columns[0].flatMap((_, row) => columns.map((column) => column[row]));
+}
+
 function persist() {
   if (!saveState(state)) toast("Impossible d’enregistrer la partie sur cet appareil.");
 }
@@ -245,7 +250,7 @@ function renderCardEntry() {
   grid.replaceChildren();
   const selectedIds = Object.keys(state.activeRound.takerCards);
   const selectedPoints = DECK.reduce((value, card) => value + (state.activeRound.takerCards[card.id] ? cardValue(card, state.activeRound.trump) : 0), 0);
-  DECK.forEach((card) => {
+  cardsInSuitColumns(DECK).forEach((card) => {
     const isSelected = Boolean(state.activeRound.takerCards[card.id]);
     const wouldExceedDeckPoints = !isSelected && selectedPoints + cardValue(card, state.activeRound.trump) > 152;
     const { label, input } = createCardChoice(card, isSelected, false, "round");
@@ -380,7 +385,7 @@ function renderMemo() {
   renderMemoStats(trump);
   const grid = $("#memo-card-grid");
   grid.replaceChildren();
-  sortedMemoDeck(trump).forEach((card) => {
+  cardsInSuitColumns(sortedMemoDeck(trump)).forEach((card) => {
     const fallen = state.fallenCards.includes(card.id);
     const { label, input } = createCardChoice(card, fallen, false, "memo");
     input.addEventListener("change", () => {
