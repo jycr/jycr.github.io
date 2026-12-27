@@ -37,9 +37,6 @@
       <button class="nav-item" data-view="settings" type="button">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4L15 12l-3-3 2.7-2.7Z"/><path d="m16 4 4 4"/></svg><span>Réglages</span>
       </button>
-      <a class="nav-item nav-link" href="https://www.ffbelote.org/documents/regles-officielles-de-la-Belote-27-01-2016.pdf" target="_blank" rel="noopener noreferrer">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v5h5M9 12h6m-6 4h6"/></svg><span>Règles</span>
-      </a>
     </nav>
   </header>
 
@@ -47,7 +44,10 @@
     <section class="view active" id="view-score" aria-labelledby="score-title">
       <div class="page-heading">
         <p class="eyebrow">LA PARTIE</p>
-        <h1 id="score-title">Score</h1>
+        <div class="score-title-row">
+          <h1 id="score-title">Score</h1>
+          <div class="round-count" aria-live="polite"><strong id="round-count">0</strong><span>manches jouées</span></div>
+        </div>
       </div>
       <div class="scoreboard" id="scoreboard"></div>
       <div class="goal-card">
@@ -62,13 +62,17 @@
         </span>
         <span id="start-label">Démarrer une manche</span>
       </button>
+      <button class="button button-quiet full-width new-game-button" id="start-new-game" type="button">Nouvelle partie</button>
       <p class="center muted" id="game-message" aria-live="polite"></p>
     </section>
 
     <section class="view" id="view-round" aria-labelledby="round-title">
       <div class="page-heading">
         <p class="eyebrow">À VOUS DE JOUER</p>
-        <h1 id="round-title">Manche en cours</h1>
+        <div class="round-title-row">
+          <h1 id="round-title">Manche en cours</h1>
+          <span class="round-number" id="round-number"></span>
+        </div>
       </div>
       <div class="round-banner" id="round-banner"></div>
       <div class="panel">
@@ -172,6 +176,12 @@
     </section>
   </main>
 
+  <footer class="app-footer">
+    <a href="https://www.ffbelote.org/documents/regles-officielles-de-la-Belote-27-01-2016.pdf" target="_blank" rel="noopener noreferrer">
+      Règles officielles de la belote (PDF)
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v5h5M9 12h6m-6 4h6"/></svg>
+    </a>
+  </footer>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 </body>
 </html>

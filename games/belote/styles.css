@@ -4,13 +4,13 @@
   --surface: #fff;
   --surface-soft: #edf2eb;
   --ink: #17241f;
-  --muted: #748179;
+  --muted: #5f6e64;
   --line: #e3e9e2;
   --green: #205b49;
   --green-dark: #153a32;
   --green-soft: #e1eee6;
   --red: #c34a4e;
-  --gold: #c69442;
+  --gold: #8a5c0b;
   --shadow: 0 12px 30px rgb(21 58 50 / 6%);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
@@ -24,7 +24,7 @@
     --muted: #a1b1a7;
     --line: #31443b;
     --green: #90cdb0;
-    --green-dark: #b6e2ca;
+    --green-dark: #153a32;
     --green-soft: #294438;
     --red: #ff8585;
     --gold: #e6bd77;
@@ -46,10 +46,14 @@ main { width: min(100% - 32px, 620px); margin: 0 auto; padding: 22px 0 35px; }
 .view.active { display: block; }
 @keyframes appear { from { opacity: .5; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
 .page-heading { margin: 0 0 20px; }
+.score-title-row, .round-title-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .eyebrow { margin: 0 0 5px; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .14em; }
 h1, h2, p { margin-top: 0; }
 h1 { margin-bottom: 0; font: 800 29px/1.15 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; letter-spacing: -.05em; }
 h2 { font: 700 15px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; margin-bottom: 13px; }
+.round-count { display: flex; align-items: baseline; gap: 5px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--muted); font-size: 10px; white-space: nowrap; }
+.round-count strong { color: var(--ink); font-size: 14px; }
+.round-number { flex: 0 0 auto; padding: 6px 9px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); color: var(--green); font-size: 11px; font-weight: 700; white-space: nowrap; }
 .scoreboard { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 15px; }
 .team-score { position: relative; overflow: hidden; min-height: 158px; padding: 19px 16px 16px; border-radius: 18px; background: var(--surface); box-shadow: var(--shadow); }
 .team-score::after { position: absolute; content: ""; left: 0; top: 0; bottom: 0; width: 4px; background: var(--team-color, var(--green)); }
@@ -64,10 +68,12 @@ h2 { font: 700 15px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; m
 .dealer-note { justify-content: flex-start; margin: 16px 0; background: transparent; }
 .dealer-note svg { flex: 0 0 20px; color: var(--gold); }
 .dealer-note .rotation-arrow { margin-left: auto; }
+.new-game-button { margin-top: 9px; }
 .button { min-height: 47px; display: inline-flex; align-items: center; justify-content: center; gap: 9px; padding: 0 17px; border: 0; border-radius: 13px; cursor: pointer; font-weight: 700; transition: transform .12s, opacity .12s, background .15s; }
 .button:active { transform: scale(.98); }
 .button-primary { background: var(--green); color: #fff; }
 @media (prefers-color-scheme: dark) { .button-primary { color: #15241d; } }
+@media (prefers-color-scheme: dark) { .warning { color: #ffd08a; } }
 .button-primary:hover { opacity: .9; }
 .button-large { min-height: 59px; font-size: 15px; }
 .button-icon svg { width: 20px; height: 20px; fill: currentColor; }
@@ -79,16 +85,17 @@ h2 { font: 700 15px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; m
 .panel { margin: 13px 0; padding: 18px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); box-shadow: var(--shadow); }
 .round-banner { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; padding: 15px 17px; border-radius: 15px; background: var(--green-dark); color: white; }
 .round-banner strong { font: 700 15px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
-.round-banner .trump-symbol svg { display: block; width: 27px; height: 27px; fill: currentColor; }
-.round-banner .trump-symbol.red { color: #ff8c90; }
+.round-banner .trump-symbol { width: 43px; height: 43px; flex: 0 0 43px; display: grid; place-items: center; border-radius: 11px; background: #fff; color: #17241f; }
+.round-banner .trump-symbol svg { display: block; width: 25px; height: 25px; fill: currentColor; }
+.round-banner .trump-symbol.red { color: #a61b1f; }
 .segmented { display: flex; gap: 5px; padding: 4px; border-radius: 12px; background: var(--surface-soft); }
 .segmented button { flex: 1; min-height: 38px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); cursor: pointer; font-size: 12px; font-weight: 600; }
 .segmented button.selected { background: var(--surface); color: var(--ink); box-shadow: 0 2px 6px rgb(0 0 0 / 7%); }
 .trump-heading { margin: 19px 0 10px; }
 .suit-picker { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-.suit-button { min-height: 55px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); cursor: pointer; font-size: 26px; }
-.suit-button.selected { border-color: var(--green); background: var(--green-soft); box-shadow: inset 0 0 0 1px var(--green); }
-.suit-button.red { color: #d75256; }
+.suit-button { min-height: 55px; border: 1px solid #68756d; border-radius: 12px; background: #fff; color: #17241f; cursor: pointer; font-size: 26px; }
+.suit-button.selected { border: 2px solid #155840; background: #fff; box-shadow: inset 0 0 0 1px #155840; }
+.suit-button.red { color: #a61b1f; }
 .suit-button svg { width: 25px; height: 25px; fill: currentColor; }
 .entry-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 7px; }
 .entry-heading h2 { margin: 0; }
@@ -115,7 +122,7 @@ select, .text-field { width: 100%; min-height: 43px; padding: 0 12px; border: 1p
 .setting-help strong { color: var(--ink); }
 .result-preview { margin-top: 15px; padding: 13px; border-radius: 12px; background: var(--surface-soft); font-size: 12px; line-height: 1.55; }
 .result-preview strong { font-size: 14px; }
-.warning { margin: 10px 0 0; color: #ac5c18; font-size: 11px; }
+.warning { margin: 10px 0 0; color: #7a3f07; font-size: 11px; }
 .round-actions { display: grid; grid-template-columns: .8fr 1.4fr; gap: 9px; padding-top: 4px; }
 .hidden { display: none !important; }
 .memo-trump-note { margin-bottom: 12px; color: var(--muted); font-size: 12px; }
@@ -125,15 +132,16 @@ select, .text-field { width: 100%; min-height: 43px; padding: 0 12px; border: 1p
 .progress-track { width: 100%; height: 7px; display: block; overflow: visible; }
 #queen-jack-note { margin: 12px 0; }
 .card-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.card-tile { position: relative; min-height: 68px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); cursor: pointer; }
+.card-tile { position: relative; min-width: 0; min-height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 1px solid #68756d; border-radius: 10px; background: #fff; color: #17241f; cursor: pointer; }
 .card-tile .card-rank { font: 700 17px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
 .card-tile .card-suit { font-size: 14px; line-height: 1; }
 .card-suit svg { width: 13px; height: 13px; fill: currentColor; vertical-align: middle; }
 .card-value { margin-left: 3px; font-size: 10px; }
-.card-tile.red { color: #c94b50; }
-.card-tile.trump-card { border-color: #d8b15f; background: color-mix(in srgb, var(--gold) 9%, var(--surface)); }
-.card-tile.fallen { opacity: .4; background: var(--surface-soft); text-decoration: line-through; }
-.card-tile:disabled { opacity: .35; cursor: not-allowed; filter: grayscale(1); }
+.card-tile.red { color: #a61b1f; }
+.card-tile.trump-card { border: 2px solid #805b0d; background: #fff; }
+.card-tile.fallen { opacity: 1; border-color: #56665c; background: #fff; color: #46564c; text-decoration: line-through; }
+.card-tile:disabled { border: 1px dashed #68756d; background: #fff; color: #56645a; cursor: not-allowed; }
+.card-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 5px; }
 .card-tile.fallen::after { position: absolute; top: 5px; right: 7px; width: 6px; height: 6px; border-radius: 50%; background: var(--green); content: ""; }
 .card-grid.compact { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 5px; }
 .card-grid.compact .card-tile { min-height: 50px; border-radius: 8px; }
@@ -143,6 +151,9 @@ select, .text-field { width: 100%; min-height: 43px; padding: 0 12px; border: 1p
 .history-list { display: grid; gap: 10px; }
 .history-entry { padding: 15px; border: 1px solid var(--line); border-radius: 15px; background: var(--surface); }
 .history-top { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+.history-trump { width: 34px; height: 34px; flex: 0 0 34px; display: grid; place-items: center; border-radius: 9px; background: #fff; color: #17241f; }
+.history-trump svg { width: 19px; height: 19px; fill: currentColor; }
+.history-trump.red { color: #a61b1f !important; }
 .history-meta { color: var(--muted); font-size: 10px; }
 .history-scores { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 7px; margin: 10px 0; font: 700 18px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
 .history-scores span:last-child { text-align: right; }
@@ -150,7 +161,7 @@ select, .text-field { width: 100%; min-height: 43px; padding: 0 12px; border: 1p
 .badges { display: flex; flex-wrap: wrap; gap: 5px; }
 .badge { padding: 4px 7px; border-radius: 20px; background: var(--green-soft); color: var(--green); font-size: 9px; font-weight: 700; }
 .badge svg { width: 11px; height: 11px; margin-right: 3px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: -2px; }
-.badge.warning-badge { background: #f8edda; color: #9c691d; }
+.badge.warning-badge { background: #f8edda; color: #75430b; }
 .history-actions { display: flex; gap: 8px; margin-top: 11px; }
 .small-button { min-height: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); cursor: pointer; font-size: 10px; font-weight: 600; }
 .empty-state { padding: 35px 20px; border: 1px dashed var(--line); border-radius: 15px; color: var(--muted); text-align: center; font-size: 12px; }
@@ -162,7 +173,10 @@ select, .text-field { width: 100%; min-height: 43px; padding: 0 12px; border: 1p
 .nav-item.active { color: var(--green); font-weight: 700; }
 .nav-item:hover { background: var(--surface-soft); }
 .nav-item:focus-visible { outline: 2px solid var(--green); outline-offset: 1px; }
-.nav-link { font-family: inherit; }
+.app-footer { padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--surface); text-align: center; }
+.app-footer a { display: inline-flex; align-items: center; gap: 7px; color: var(--green); font-size: 12px; font-weight: 600; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.app-footer a:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
+.app-footer svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .toast { position: fixed; z-index: 8; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); width: max-content; max-width: calc(100vw - 32px); padding: 10px 15px; transform: translate(-50%, 10px); border-radius: 10px; background: var(--ink); color: var(--page); opacity: 0; pointer-events: none; font-size: 12px; transition: opacity .16s, transform .16s; }
 .toast.visible { transform: translate(-50%, 0); opacity: 1; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
@@ -174,7 +188,10 @@ select, .text-field { width: 100%; min-height: 43px; padding: 0 12px; border: 1p
 @media (max-width: 390px) {
   main { width: calc(100% - 24px); }
   .panel { padding: 15px; }
-  .card-grid.compact { gap: 3px; }
+  .card-grid, .card-grid.compact { gap: 3px; }
   .card-grid.compact .card-tile { min-height: 45px; }
+  .card-grid:not(.compact) .card-tile { min-height: 50px; border-radius: 7px; }
+  .card-grid:not(.compact) .card-tile .card-rank { font-size: 14px; }
+  .card-grid:not(.compact) .card-tile .card-suit { font-size: 10px; }
   .entry-heading { align-items: flex-start; flex-direction: column; }
 }

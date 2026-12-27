@@ -2,13 +2,13 @@ import { DECK, SUITS, cardValue } from "./rules.js";
 
 export function sortedMemoDeck(trump) {
   return [...DECK].sort((a, b) => {
-    const aTrump = a.suit === trump;
-    const bTrump = b.suit === trump;
-    if (aTrump !== bTrump) return aTrump ? -1 : 1;
-    if (aTrump) return cardValue(b, trump) - cardValue(a, trump);
     const suitOrder = SUITS.map((suit) => suit.symbol);
     const bySuit = suitOrder.indexOf(a.suit) - suitOrder.indexOf(b.suit);
     if (bySuit !== 0) return bySuit;
+    if (a.suit === trump) {
+      const trumpOrder = ["V", "9", "A", "10", "R", "D", "8", "7"];
+      return trumpOrder.indexOf(a.rank) - trumpOrder.indexOf(b.rank);
+    }
     const plainOrder = ["A", "10", "R", "D", "V", "9", "8", "7"];
     return plainOrder.indexOf(a.rank) - plainOrder.indexOf(b.rank);
   });

@@ -5,7 +5,7 @@ import { createInitialState, loadState, saveState } from "./storage.js";
 const state = loadState();
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
-const teamColors = ["#27765b", "#c59645"];
+const teamColors = ["#27765b", "#8a5c0b"];
 let editingRoundId = null;
 let toastTimer;
 
@@ -128,6 +128,7 @@ function renderScore() {
   });
 
   $("#goal-input").value = String(goal);
+  $("#round-count").textContent = String(state.rounds.length);
   const dealer = teamNames()[state.dealer];
   const nextDealer = teamNames()[1 - state.dealer];
   $("#dealer-note").innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="m3 8 4 3 5-6 5 6 4-3-2 10H5L3 8Zm3 12h12v2H6z"/></svg><span>Donneur : <strong>${escapeHtml(dealer)}</strong></span><svg class="rotation-arrow" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5m8-3a6 6 0 0 0-10-2L4 9m16 6-3 2a6 6 0 0 1-10-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Ensuite : <strong>${escapeHtml(nextDealer)}</strong></span>`;
@@ -299,8 +300,9 @@ function updateRoundResult() {
 function renderRound() {
   if (!state.activeRound) return;
   const round = state.activeRound;
-  const editText = editingRoundId ? "Modification d’une donne" : "Manche en cours";
-  $("#round-title").textContent = editText;
+  const roundNumber = editingRoundId ? roundsIndex(editingRoundId) + 1 : state.rounds.length + 1;
+  $("#round-title").textContent = editingRoundId ? "Modifier une donne" : "Manche en cours";
+  $("#round-number").textContent = `Manche ${roundNumber}`;
   const banner = $("#round-banner");
   const suit = SUITS.find((entry) => entry.symbol === round.trump);
   banner.replaceChildren();
@@ -318,9 +320,10 @@ function renderRound() {
     button.classList.toggle("selected", selected);
     button.setAttribute("aria-selected", String(selected));
   });
+  const trumpName = suit.name;
   $("#entry-hint").textContent = round.mode === "points"
     ? "Saisissez les points de cartes de chaque camp (base : 152). Le dix de der est ajouté séparément."
-    : `Sélectionnez les cartes du camp preneur. Les valeurs sont calculées selon l’atout ${round.trump}.`;
+    : `Sélectionnez les cartes du camp preneur. Les valeurs sont calculées selon l’atout ${trumpName}.`;
   $("#auto-complement").checked = Boolean(round.autoComplement);
   $("#auto-complement").closest("label").classList.toggle("hidden", round.mode !== "points");
   $("#point-inputs").classList.toggle("hidden", round.mode !== "points");
@@ -358,8 +361,8 @@ function renderMemo() {
   const remaining = countTrumpCardsRemaining(trump, state.fallenCards);
   const suitName = SUITS.find((suit) => suit.symbol === trump).name;
   $("#memo-trump-note").textContent = state.activeRound
-    ? `Atout synchronisé avec la manche en cours : ${suitName} ${trump}.`
-    : `Choisissez l’atout de la prochaine donne dans la vue Manche. Affichage actuel : ${suitName} ${trump}.`;
+    ? `Atout synchronisé avec la manche en cours : ${suitName}.`
+    : `Choisissez l’atout de la prochaine donne dans la vue Manche. Affichage actuel : ${suitName}.`;
   $("#trump-remaining").textContent = String(remaining);
   $("#trump-progress").setAttribute("aria-valuenow", String(remaining));
   $("#trump-progress-fill").setAttribute("width", String(remaining / 8 * 100));
@@ -414,8 +417,8 @@ function renderHistory() {
     meta.className = "history-meta";
     meta.textContent = `Donne ${roundsIndex(round.id) + 1} · ${formatDate(round.createdAt)} · Donneur : ${round.teamNames[round.dealer]}`;
     const trump = document.createElement("strong");
+    trump.className = `history-trump${["♥", "♦"].includes(round.trump) ? " red" : ""}`;
     trump.append(createSuitIcon(round.trump));
-    trump.style.color = ["♥", "♦"].includes(round.trump) ? "#c94b50" : "var(--ink)";
     top.append(meta, trump);
 
     const scoreLine = document.createElement("div");
@@ -578,6 +581,19 @@ function bindEvents() {
     state.settings.target = Math.max(100, Number(event.currentTarget.value) || 1000);
     persist();
     renderScore();
+  });
+  $("#start-new-game").addEventListener("click", () => {
+    const hasGameData = state.rounds.length > 0 || state.activeRound !== null || state.reportPot > 0 || state.fallenCards.length > 0;
+    if (hasGameData && !window.confirm("Commencer une nouvelle partie ? Les manches et le mémo de cartes de la partie actuelle seront effacés.")) return;
+    state.rounds = [];
+    state.activeRound = null;
+    state.reportPot = 0;
+    state.fallenCards = [];
+    editingRoundId = null;
+    persist();
+    renderAll();
+    navigate("score");
+    toast("Nouvelle partie prête.");
   });
 
   $$(".entry-mode button").forEach((button) => button.addEventListener("click", () => {

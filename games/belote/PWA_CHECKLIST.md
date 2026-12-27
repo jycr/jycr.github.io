@@ -18,4 +18,4 @@
 
 ## Tests du moteur
 
-Avec Node.js : `node ./tests/rules.test.mjs && node ./tests/storage.test.mjs`
+Avec Node.js : `node ./tests/rules.test.mjs && node ./tests/storage.test.mjs && node ./tests/memo.test.mjs`
