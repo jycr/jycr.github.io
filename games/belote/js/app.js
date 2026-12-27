@@ -25,19 +25,18 @@ function toast(message) {
   toastTimer = setTimeout(() => node.classList.remove("visible"), 2300);
 }
 
-function createSuitIcon(symbol) {
-  const paths = {
-    "♠": '<path d="M12 2C9 6 3 9 3 14a5 5 0 0 0 9 3v4H9v2h6v-2h-3v-4a5 5 0 0 0 9-3c0-5-6-8-9-12Z"/>',
-    "♥": '<path d="M12 21S2 14 2 8a5 5 0 0 1 10-2 5 5 0 0 1 10 2c0 6-10 13-10 13Z"/>',
-    "♦": '<path d="M12 1 22 12 12 23 2 12 12 1Z"/>',
-    "♣": '<path d="M12 2a4 4 0 0 0-3.4 6.1A5 5 0 1 0 12 17v4H9v2h6v-2h-3v-4a5 5 0 1 0 3.4-8.9A4 4 0 0 0 12 2Z"/>'
+function createSuitEmoji(symbol) {
+  const emojis = {
+    "♠": "♠️",
+    "♥": "♥️",
+    "♣": "♣️",
+    "♦": "♦️"
   };
-  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  svg.setAttribute("viewBox", "0 0 24 24");
-  svg.setAttribute("aria-hidden", "true");
-  svg.classList.add("suit-mark");
-  svg.innerHTML = paths[symbol];
-  return svg;
+  const span = document.createElement("span");
+  span.className = "suit-emoji";
+  span.setAttribute("aria-hidden", "true");
+  span.textContent = emojis[symbol];
+  return span;
 }
 
 function teamNames() {
@@ -171,7 +170,7 @@ function renderTrumpPicker() {
     const button = document.createElement("button");
     button.type = "button";
     button.className = `suit-button${suit.red ? " red" : ""}${state.activeRound.trump === suit.symbol ? " selected" : ""}`;
-    button.append(createSuitIcon(suit.symbol));
+    button.append(createSuitEmoji(suit.symbol));
     button.setAttribute("aria-label", suit.name);
     button.setAttribute("aria-pressed", String(state.activeRound.trump === suit.symbol));
     button.addEventListener("click", () => {
@@ -195,7 +194,7 @@ function createCardButton(card, selected, compact = false) {
   rank.textContent = card.rank;
   const suit = document.createElement("span");
   suit.className = "card-suit";
-  suit.append(createSuitIcon(card.suit));
+  suit.append(createSuitEmoji(card.suit));
   if (!compact) {
     const value = document.createElement("span");
     value.className = "card-value";
@@ -297,7 +296,7 @@ function renderRound() {
   label.textContent = `Atout ${suit.name} · Preneur : ${teamNames()[round.taker]}`;
   const symbol = document.createElement("span");
   symbol.className = `trump-symbol${suit.red ? " red" : ""}`;
-  symbol.append(createSuitIcon(suit.symbol));
+  symbol.append(createSuitEmoji(suit.symbol));
   banner.append(label, symbol);
 
   renderTakerPicker();
@@ -408,7 +407,7 @@ function renderHistory() {
     meta.textContent = `Donne ${roundsIndex(round.id) + 1} · ${formatDate(round.createdAt)} · Donneur : ${round.teamNames[round.dealer]}`;
     const trump = document.createElement("strong");
     trump.className = `history-trump${["♥", "♦"].includes(round.trump) ? " red" : ""}`;
-    trump.append(createSuitIcon(round.trump));
+    trump.append(createSuitEmoji(round.trump));
     top.append(meta, trump);
 
     const scoreLine = document.createElement("div");

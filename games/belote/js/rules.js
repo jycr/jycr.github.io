@@ -1,8 +1,8 @@
 export const SUITS = [
   { symbol: "♠", name: "Pique", red: false },
   { symbol: "♥", name: "Cœur", red: true },
-  { symbol: "♦", name: "Carreau", red: true },
-  { symbol: "♣", name: "Trèfle", red: false }
+  { symbol: "♣", name: "Trèfle", red: false },
+  { symbol: "♦", name: "Carreau", red: true }
 ];
 
 export const RANKS = ["7", "8", "9", "10", "V", "D", "R", "A"];

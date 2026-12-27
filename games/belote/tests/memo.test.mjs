@@ -10,7 +10,7 @@ const { sortedMemoDeck } = await import(`data:text/javascript;base64,${Buffer.fr
 const deck = sortedMemoDeck("♠");
 assert.deepEqual(
   [...new Set(deck.map((card) => card.suit))],
-  ["♠", "♥", "♦", "♣"]
+  ["♠", "♥", "♣", "♦"]
 );
 assert.deepEqual(
   deck.slice(0, 8).map((card) => card.rank),
