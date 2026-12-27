@@ -89,26 +89,13 @@ function renderScore() {
     const amount = document.createElement("strong");
     amount.className = "team-total";
     amount.textContent = total.toLocaleString("fr-FR");
-    const progress = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    progress.setAttribute("class", "team-progress");
-    progress.setAttribute("viewBox", "0 0 100 4");
-    progress.setAttribute("preserveAspectRatio", "none");
-    progress.setAttribute("role", "progressbar");
+    const progress = document.createElement("progress");
+    progress.className = "team-progress";
+    progress.max = goal;
+    progress.value = Math.min(goal, Math.max(0, total));
     progress.setAttribute("aria-label", `Progression de ${teamNames()[index]}`);
-    progress.setAttribute("aria-valuemin", "0");
-    progress.setAttribute("aria-valuemax", String(goal));
-    progress.setAttribute("aria-valuenow", String(total));
-    const background = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-    background.setAttribute("width", "100");
-    background.setAttribute("height", "4");
-    background.setAttribute("rx", "2");
-    background.setAttribute("fill", "var(--line)");
-    const fill = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-    fill.setAttribute("width", String(Math.min(100, Math.max(0, total / goal * 100))));
-    fill.setAttribute("height", "4");
-    fill.setAttribute("rx", "2");
-    fill.setAttribute("fill", teamColors[index]);
-    progress.append(background, fill);
+    progress.textContent = `${Math.min(goal, Math.max(0, total))} sur ${goal} points`;
+    progress.style.setProperty("--team-color", teamColors[index]);
     const goalLabel = document.createElement("div");
     goalLabel.className = "team-target";
     goalLabel.textContent = `sur ${goal.toLocaleString("fr-FR")} pts`;
@@ -364,8 +351,8 @@ function renderMemo() {
     ? `Atout synchronisé avec la manche en cours : ${suitName}.`
     : `Choisissez l’atout de la prochaine donne dans la vue Manche. Affichage actuel : ${suitName}.`;
   $("#trump-remaining").textContent = String(remaining);
-  $("#trump-progress").setAttribute("aria-valuenow", String(remaining));
-  $("#trump-progress-fill").setAttribute("width", String(remaining / 8 * 100));
+  $("#trump-progress").value = remaining;
+  $("#trump-progress").textContent = `${remaining} sur 8 atouts`;
   const kingId = `R-${trump}`;
   const queenId = `D-${trump}`;
   $("#queen-jack-note").textContent = state.fallenCards.includes(kingId) && state.fallenCards.includes(queenId)

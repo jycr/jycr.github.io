@@ -60,7 +60,10 @@ h2 { font: 700 15px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; m
 .team-score.leading { background: var(--green-soft); }
 .team-name { display: block; max-width: 100%; overflow: hidden; color: var(--muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .team-total { display: block; margin-top: 21px; font: 800 clamp(32px, 10vw, 46px)/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; letter-spacing: -.06em; }
-.team-progress { width: 100%; height: 4px; display: block; margin-top: 14px; overflow: hidden; border-radius: 10px; }
+.team-progress { width: 100%; height: 4px; display: block; margin-top: 14px; appearance: none; -webkit-appearance: none; overflow: hidden; border: 0; border-radius: 10px; background: var(--line); color: var(--team-color); }
+.team-progress::-webkit-progress-bar { border-radius: 10px; background: var(--line); }
+.team-progress::-webkit-progress-value { border-radius: 10px; background: var(--team-color); transition: width .25s ease; }
+.team-progress::-moz-progress-bar { border-radius: 10px; background: var(--team-color); }
 .team-target { margin-top: 6px; color: var(--muted); font-size: 10px; }
 .goal-card, .dealer-note { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 11px 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--muted); font-size: 12px; }
 .goal-control { display: flex; gap: 5px; align-items: center; color: var(--ink); font-weight: 700; }
@@ -129,7 +132,10 @@ select, .text-field { width: 100%; min-height: 43px; padding: 0 12px; border: 1p
 .memo-stats { display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: center; padding: 16px; border-radius: 15px; background: var(--green-dark); color: white; }
 .memo-stats > div:first-child { display: grid; gap: 2px; font-size: 10px; }
 .stat-number { font: 800 25px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
-.progress-track { width: 100%; height: 7px; display: block; overflow: visible; }
+.progress-track { width: 100%; height: 7px; display: block; appearance: none; -webkit-appearance: none; overflow: hidden; border: 0; border-radius: 99px; background: rgb(255 255 255 / 22%); color: #e2bd73; }
+.progress-track::-webkit-progress-bar { border-radius: 99px; background: rgb(255 255 255 / 22%); }
+.progress-track::-webkit-progress-value { border-radius: 99px; background: #e2bd73; transition: width .2s ease; }
+.progress-track::-moz-progress-bar { border-radius: 99px; background: #e2bd73; }
 #queen-jack-note { margin: 12px 0; }
 .card-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .card-tile { position: relative; min-width: 0; min-height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 1px solid #68756d; border-radius: 10px; background: #fff; color: #17241f; cursor: pointer; }
