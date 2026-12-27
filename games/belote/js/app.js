@@ -48,7 +48,7 @@ function newRound() {
   const taker = state.dealer;
   return {
     taker,
-    trump: "♠",
+    trump: null,
     mode: state.settings.entryMode,
     points: defaultPoints(taker),
     autoComplement: true,
@@ -180,6 +180,15 @@ function renderTrumpPicker() {
         document.getElementById(optionId)?.focus({ preventScroll: true });
       }
     });
+    input.addEventListener("click", (event) => {
+      if (state.activeRound.trump !== suit.symbol) return;
+      event.preventDefault();
+      state.activeRound.trump = null;
+      renderRound();
+      renderMemo();
+      persist();
+      document.getElementById(optionId)?.focus({ preventScroll: true });
+    });
     const emoji = createSuitEmoji(suit.symbol);
     emoji.setAttribute("aria-hidden", "true");
     wrapper.querySelector("span").append(emoji);
@@ -195,11 +204,13 @@ function createCardChoice(card, checked, compact = false, cardSet = "memo") {
   const input = label.querySelector("input");
   input.id = `${cardSet}-card-${card.id}`;
   input.checked = checked;
-  input.setAttribute("aria-label", `${card.rank} ${card.suit}, ${cardValue(card, state.activeRound?.trump || "♠")} points`);
+  const trump = state.activeRound ? state.activeRound.trump : "♠";
+  input.setAttribute("aria-label", `${card.rank} ${card.suit}, ${cardValue(card, trump)} points`);
   label.querySelector(".card-rank").textContent = card.rank;
   label.querySelector(".suit-emoji").textContent = SUIT_EMOJIS[card.suit];
   const value = label.querySelector(".card-value");
-  value.textContent = String(cardValue(card, state.activeRound?.trump || "♠"));
+  const cardValueText = cardValue(card, trump);
+  value.textContent = `(${cardValueText} pt${cardValueText > 1 ? "s" : ""})`;
   value.classList.toggle("hidden", compact);
   return { label, input };
 }
@@ -237,7 +248,7 @@ function renderCardEntry() {
   DECK.forEach((card) => {
     const isSelected = Boolean(state.activeRound.takerCards[card.id]);
     const wouldExceedDeckPoints = !isSelected && selectedPoints + cardValue(card, state.activeRound.trump) > 152;
-    const { label, input } = createCardChoice(card, isSelected, true, "round");
+    const { label, input } = createCardChoice(card, isSelected, false, "round");
     input.disabled = !isSelected && (selectedIds.length >= DECK.length || wouldExceedDeckPoints);
     input.addEventListener("change", () => {
       if (input.checked) {
@@ -293,10 +304,10 @@ function renderRound() {
   $("#round-title").textContent = editingRoundId ? "Modifier une donne" : "Manche en cours";
   $("#round-number").textContent = `Manche ${roundNumber}`;
   const suit = SUITS.find((entry) => entry.symbol === round.trump);
-  $("#round-banner-label").textContent = `Atout ${suit.name} · Preneur : ${teamNames()[round.taker]}`;
+  $("#round-banner-label").textContent = `${suit ? `Atout ${suit.name}` : "Atout à choisir"} · Preneur : ${teamNames()[round.taker]}`;
   const symbol = $("#round-banner-symbol");
-  symbol.classList.toggle("red", suit.red);
-  symbol.querySelector(".suit-emoji").textContent = SUIT_EMOJIS[suit.symbol];
+  symbol.classList.toggle("red", Boolean(suit?.red));
+  symbol.querySelector(".suit-emoji").textContent = suit ? SUIT_EMOJIS[suit.symbol] : "";
 
   renderTakerPicker();
   renderTrumpPicker();
@@ -304,10 +315,12 @@ function renderRound() {
     const selected = button.dataset.mode === round.mode;
     button.setAttribute("aria-selected", String(selected));
   });
-  const trumpName = suit.name;
+  const trumpName = suit?.name;
   $("#entry-hint").textContent = round.mode === "points"
     ? "Saisissez les points de cartes de chaque camp (base : 152). Le dix de der est ajouté séparément."
-    : `Sélectionnez les cartes du camp preneur. Les valeurs sont calculées selon l’atout ${trumpName}.`;
+    : suit
+      ? `Sélectionnez les cartes du camp preneur. Les valeurs sont calculées selon l’atout ${trumpName}.`
+      : "Choisissez l’atout pour calculer la valeur des cartes.";
   $("#auto-complement").checked = Boolean(round.autoComplement);
   $("#auto-complement").closest("label").classList.toggle("hidden", round.mode !== "points");
   $("#point-inputs").classList.toggle("hidden", round.mode !== "points");
@@ -347,9 +360,11 @@ function renderRound() {
 function renderMemoStats(trump) {
   const remaining = countTrumpCardsRemaining(trump, state.fallenCards);
   const suitName = SUITS.find((suit) => suit.symbol === trump).name;
-  $("#memo-trump-note").textContent = state.activeRound
+  $("#memo-trump-note").textContent = state.activeRound?.trump
     ? `Atout synchronisé avec la manche en cours : ${suitName}.`
-    : `Choisissez l’atout de la prochaine donne dans la vue Manche. Affichage actuel : ${suitName}.`;
+    : state.activeRound
+      ? `Choisissez l’atout dans la vue Manche. Affichage actuel : ${suitName}.`
+      : `Choisissez l’atout de la prochaine donne dans la vue Manche. Affichage actuel : ${suitName}.`;
   $("#trump-remaining").textContent = String(remaining);
   $("#trump-progress").value = remaining;
   $("#trump-progress").textContent = `${remaining} sur 8 atouts`;
@@ -447,6 +462,10 @@ function editRound(id) {
 
 function validateRound() {
   if (!state.activeRound) return;
+  if (!state.activeRound.trump) {
+    toast("Choisissez un atout avant de valider la donne.");
+    return;
+  }
   const input = clone(state.activeRound);
   const inputResult = calculateRound(input, state.settings, state.reportPot);
   const oldIndex = editingRoundId ? roundsIndex(editingRoundId) : -1;
