@@ -134,61 +134,98 @@ function escapeHtml(text) {
 
 function renderOptionButtons(container, selectedValue, options, onSelect) {
   container.replaceChildren();
-  options.forEach(({ value, label }) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.textContent = label;
-    button.classList.toggle("selected", String(selectedValue) === String(value));
-    button.setAttribute("aria-pressed", String(selectedValue) === String(value));
-    button.addEventListener("click", () => onSelect(value));
-    container.append(button);
+  options.forEach(({ value, label }, index) => {
+    const optionId = `${container.id}-${index}`;
+    const { wrapper } = createRadioChoice({
+      name: container.id,
+      id: optionId,
+      value,
+      label,
+      selectedValue,
+      onChange: onSelect
+    });
+    container.append(wrapper);
   });
+}
+
+function createRadioChoice({ name, id, value, label, selectedValue, onChange, className = "" }) {
+  const wrapper = document.createElement("label");
+  wrapper.className = `choice-option${className ? ` ${className}` : ""}`;
+  const input = document.createElement("input");
+  input.className = "choice-input";
+  input.type = "radio";
+  input.name = name;
+  input.id = id;
+  input.value = value === null ? "" : String(value);
+  input.checked = String(selectedValue) === String(value);
+  const text = document.createElement("span");
+  text.textContent = label;
+  input.addEventListener("change", () => {
+    if (input.checked) onChange(value, id);
+  });
+  wrapper.append(input, text);
+  return { wrapper, input };
 }
 
 function renderTakerPicker() {
   const picker = $("#taker-picker");
   picker.replaceChildren();
   teamNames().forEach((name, index) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.textContent = name;
-    button.classList.toggle("selected", state.activeRound.taker === index);
-    button.setAttribute("aria-pressed", String(state.activeRound.taker === index));
-    button.addEventListener("click", () => {
-      state.activeRound.taker = index;
-      renderRound();
-      persist();
+    const optionId = `taker-choice-${index}`;
+    const { wrapper } = createRadioChoice({
+      name: "taker-choice",
+      id: optionId,
+      value: index,
+      label: name,
+      selectedValue: state.activeRound.taker,
+      onChange: (value) => {
+        state.activeRound.taker = value;
+        renderRound();
+        persist();
+        document.getElementById(optionId)?.focus({ preventScroll: true });
+      }
     });
-    picker.append(button);
+    picker.append(wrapper);
   });
 }
 
 function renderTrumpPicker() {
   const picker = $("#trump-picker");
   picker.replaceChildren();
-  SUITS.forEach((suit) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = `suit-button${suit.red ? " red" : ""}${state.activeRound.trump === suit.symbol ? " selected" : ""}`;
-    button.append(createSuitEmoji(suit.symbol));
-    button.setAttribute("aria-label", suit.name);
-    button.setAttribute("aria-pressed", String(state.activeRound.trump === suit.symbol));
-    button.addEventListener("click", () => {
-      state.activeRound.trump = suit.symbol;
-      renderRound();
-      renderMemo();
-      persist();
+  SUITS.forEach((suit, index) => {
+    const optionId = `trump-choice-${index}`;
+    const { wrapper, input } = createRadioChoice({
+      name: "trump-choice",
+      id: optionId,
+      value: suit.symbol,
+      label: "",
+      selectedValue: state.activeRound.trump,
+      className: `suit-button${suit.red ? " red" : ""}`,
+      onChange: (value) => {
+        state.activeRound.trump = value;
+        renderRound();
+        renderMemo();
+        persist();
+        document.getElementById(optionId)?.focus({ preventScroll: true });
+      }
     });
-    picker.append(button);
+    const emoji = createSuitEmoji(suit.symbol);
+    emoji.setAttribute("aria-hidden", "true");
+    wrapper.querySelector("span").append(emoji);
+    input.setAttribute("aria-label", suit.name);
+    picker.append(wrapper);
   });
 }
 
-function createCardButton(card, selected, compact = false) {
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = `card-tile${card.red ? " red" : ""}${card.suit === state.activeRound?.trump ? " trump-card" : ""}${selected ? " selected" : ""}`;
-  button.setAttribute("aria-pressed", String(selected));
-  button.setAttribute("aria-label", `${card.rank} ${card.suit}, ${cardValue(card, state.activeRound?.trump || "♠")} points${selected ? ", tombée" : ""}`);
+function createCardChoice(card, checked, compact = false, cardSet = "memo") {
+  const label = document.createElement("label");
+  label.className = `card-tile${card.red ? " red" : ""}${card.suit === state.activeRound?.trump ? " trump-card" : ""}`;
+  const input = document.createElement("input");
+  input.className = "choice-input card-checkbox";
+  input.type = "checkbox";
+  input.id = `${cardSet}-card-${card.id}`;
+  input.checked = checked;
+  input.setAttribute("aria-label", `${card.rank} ${card.suit}, ${cardValue(card, state.activeRound?.trump || "♠")} points`);
   const rank = document.createElement("span");
   rank.className = "card-rank";
   rank.textContent = card.rank;
@@ -201,8 +238,8 @@ function createCardButton(card, selected, compact = false) {
     value.textContent = String(cardValue(card, state.activeRound?.trump || "♠"));
     suit.append(value);
   }
-  button.append(rank, suit);
-  return button;
+  label.append(input, rank, suit);
+  return { label, input };
 }
 
 function renderPointInputs() {
@@ -244,24 +281,30 @@ function renderCardEntry() {
   DECK.forEach((card) => {
     const isSelected = Boolean(state.activeRound.takerCards[card.id]);
     const wouldExceedDeckPoints = !isSelected && selectedPoints + cardValue(card, state.activeRound.trump) > 152;
-    const button = createCardButton(card, isSelected, true);
-    button.disabled = !isSelected && (selectedIds.length >= DECK.length || wouldExceedDeckPoints);
-    button.addEventListener("click", () => {
-      if (state.activeRound.takerCards[card.id]) {
-        delete state.activeRound.takerCards[card.id];
-      } else {
+    const { label, input } = createCardChoice(card, isSelected, true, "round");
+    input.disabled = !isSelected && (selectedIds.length >= DECK.length || wouldExceedDeckPoints);
+    input.addEventListener("change", () => {
+      if (input.checked) {
         const currentPoints = DECK.reduce((value, deckCard) => value + (state.activeRound.takerCards[deckCard.id] ? cardValue(deckCard, state.activeRound.trump) : 0), 0);
         if (Object.keys(state.activeRound.takerCards).length >= DECK.length || currentPoints + cardValue(card, state.activeRound.trump) > 152) {
+          input.checked = false;
           toast("La sélection ne peut pas dépasser les 152 points des cartes.");
           return;
         }
         state.activeRound.takerCards[card.id] = true;
+      } else {
+        delete state.activeRound.takerCards[card.id];
       }
-      renderRound();
+      updateCardTally();
+      updateRoundResult();
       persist();
     });
-    grid.append(button);
+    grid.append(label);
   });
+  updateCardTally();
+}
+
+function updateCardTally() {
   const sum = DECK.reduce((value, card) => value + (state.activeRound.takerCards[card.id] ? cardValue(card, state.activeRound.trump) : 0), 0);
   const selected = Object.keys(state.activeRound.takerCards).length;
   $("#card-tally").textContent = `${teamNames()[state.activeRound.taker]} : ${sum} / 152 pts de cartes · ${selected} cartes sélectionnées.`;
@@ -303,7 +346,6 @@ function renderRound() {
   renderTrumpPicker();
   $$(".entry-mode button").forEach((button) => {
     const selected = button.dataset.mode === round.mode;
-    button.classList.toggle("selected", selected);
     button.setAttribute("aria-selected", String(selected));
   });
   const trumpName = suit.name;
@@ -317,36 +359,36 @@ function renderRound() {
   renderPointInputs();
   renderCardEntry();
 
-  renderOptionButtons($("#last-trick-buttons"), round.lastTrick, teamNames().map((name, index) => ({ value: index, label: name })), (value) => {
+  renderOptionButtons($("#last-trick-buttons"), round.lastTrick, teamNames().map((name, index) => ({ value: index, label: name })), (value, optionId) => {
     round.lastTrick = value;
     renderRound();
     persist();
+    document.getElementById(optionId)?.focus({ preventScroll: true });
   });
   renderOptionButtons($("#belote-owner-buttons"), round.beloteOwner, [
     { value: null, label: "Aucun" },
     ...teamNames().map((name, index) => ({ value: index, label: name }))
-  ], (value) => {
+  ], (value, optionId) => {
     round.beloteOwner = value;
     renderRound();
     persist();
+    document.getElementById(optionId)?.focus({ preventScroll: true });
   });
-  $("#capot-toggle").setAttribute("aria-pressed", String(Boolean(round.capot)));
-  $("#capot-toggle").setAttribute("aria-expanded", String(Boolean(round.capot)));
-  $("#capot-toggle").classList.toggle("selected", Boolean(round.capot));
+  $("#capot-toggle").checked = Boolean(round.capot);
   $("#regular-score-entry").classList.toggle("hidden", Boolean(round.capot));
   $("#capot-entry-note").classList.toggle("hidden", !round.capot);
   $("#capot-winner-wrap").classList.toggle("hidden", !round.capot);
-  renderOptionButtons($("#capot-winner-buttons"), round.capotWinner, teamNames().map((name, index) => ({ value: index, label: name })), (value) => {
+  renderOptionButtons($("#capot-winner-buttons"), round.capotWinner, teamNames().map((name, index) => ({ value: index, label: name })), (value, optionId) => {
     round.capotWinner = value;
     renderRound();
     persist();
+    document.getElementById(optionId)?.focus({ preventScroll: true });
   });
   $("#validate-round").textContent = editingRoundId ? "Enregistrer la modification" : "Valider la donne";
   updateRoundResult();
 }
 
-function renderMemo() {
-  const trump = state.activeRound?.trump || "♠";
+function renderMemoStats(trump) {
   const remaining = countTrumpCardsRemaining(trump, state.fallenCards);
   const suitName = SUITS.find((suit) => suit.symbol === trump).name;
   $("#memo-trump-note").textContent = state.activeRound
@@ -360,19 +402,23 @@ function renderMemo() {
   $("#queen-jack-note").textContent = state.fallenCards.includes(kingId) && state.fallenCards.includes(queenId)
     ? "Le Roi et la Dame d’atout sont marqués comme tombés."
     : `Repère : ${state.fallenCards.includes(kingId) ? "Roi" : "R"} et ${state.fallenCards.includes(queenId) ? "Dame" : "D"} d’atout.`;
+}
+
+function renderMemo() {
+  const trump = state.activeRound?.trump || "♠";
+  renderMemoStats(trump);
   const grid = $("#memo-card-grid");
   grid.replaceChildren();
   sortedMemoDeck(trump).forEach((card) => {
     const fallen = state.fallenCards.includes(card.id);
-    const button = createCardButton(card, fallen);
-    button.setAttribute("aria-label", `${card.rank} ${card.suit}, ${cardValue(card, trump)} points${fallen ? ", tombée" : ""}`);
-    button.addEventListener("click", () => {
-      if (fallen) state.fallenCards = state.fallenCards.filter((id) => id !== card.id);
-      else state.fallenCards.push(card.id);
-      renderMemo();
+    const { label, input } = createCardChoice(card, fallen, false, "memo");
+    input.addEventListener("change", () => {
+      if (input.checked) state.fallenCards.push(card.id);
+      else state.fallenCards = state.fallenCards.filter((id) => id !== card.id);
+      renderMemoStats(trump);
       persist();
     });
-    grid.append(button);
+    grid.append(label);
   });
 }
 
@@ -597,8 +643,8 @@ function bindEvents() {
     renderRound();
     persist();
   });
-  $("#capot-toggle").addEventListener("click", () => {
-    state.activeRound.capot = !state.activeRound.capot;
+  $("#capot-toggle").addEventListener("change", (event) => {
+    state.activeRound.capot = event.currentTarget.checked;
     renderRound();
     persist();
   });

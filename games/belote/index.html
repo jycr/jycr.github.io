@@ -77,19 +77,20 @@
       <div class="round-banner" id="round-banner"></div>
       <div class="panel">
         <h2>Qui prend ?</h2>
-        <div class="segmented" id="taker-picker" role="group" aria-label="Camp preneur"></div>
+        <div class="segmented" id="taker-picker" role="radiogroup" aria-label="Camp preneur"></div>
         <h2 class="trump-heading">Choisissez l’atout</h2>
-        <div class="suit-picker" id="trump-picker" role="group" aria-label="Couleur d’atout"></div>
+        <div class="suit-picker" id="trump-picker" role="radiogroup" aria-label="Couleur d’atout"></div>
       </div>
       <div class="panel entry-panel">
         <p class="eyebrow">DÉCOMPTE</p>
-        <button class="button button-quiet capot-button" id="capot-toggle" type="button" aria-pressed="false" aria-expanded="false" aria-controls="regular-score-entry capot-winner-wrap">
+        <label class="button button-quiet capot-button" for="capot-toggle">
+          <input class="choice-input capot-checkbox" id="capot-toggle" type="checkbox" aria-controls="regular-score-entry capot-winner-wrap">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M5 7h14l-2 6H7L5 7Zm2 11h10"/></svg>
           <span>Capot (8 plis remportés)</span>
-        </button>
+        </label>
         <div id="capot-winner-wrap" class="hidden">
           <span class="field-label">Camp du capot</span>
-          <div class="segmented option-buttons" id="capot-winner-buttons" role="group" aria-label="Camp du capot"></div>
+          <div class="segmented option-buttons" id="capot-winner-buttons" role="radiogroup" aria-label="Camp du capot"></div>
         </div>
         <p class="hint hidden" id="capot-entry-note" role="status">Capot : le décompte des cartes et le dix de der ne sont pas nécessaires.</p>
         <div id="regular-score-entry">
@@ -105,17 +106,17 @@
           <div class="point-inputs" id="point-inputs"></div>
           <div id="card-entry" class="card-entry hidden">
             <p>Appuyez sur les cartes remportées par le camp preneur. Les autres sont attribuées à la défense.</p>
-            <div class="card-grid compact" id="round-card-grid"></div>
+            <div class="card-grid compact" id="round-card-grid" role="group" aria-label="Cartes remportées par le camp preneur"></div>
             <p class="card-tally" id="card-tally"></p>
           </div>
           <span class="field-label">Dix de der (+10)</span>
-          <div class="segmented option-buttons" id="last-trick-buttons" role="group" aria-label="Camp gagnant le dix de der"></div>
+          <div class="segmented option-buttons" id="last-trick-buttons" role="radiogroup" aria-label="Camp gagnant le dix de der"></div>
         </div>
       </div>
       <div class="panel options-panel">
         <h2>Bonus</h2>
         <span class="field-label">Belote / Rebelote (+20)</span>
-        <div class="segmented option-buttons" id="belote-owner-buttons" role="group" aria-label="Camp ayant la belote et rebelote"></div>
+        <div class="segmented option-buttons" id="belote-owner-buttons" role="radiogroup" aria-label="Camp ayant la belote et rebelote"></div>
         <div class="result-preview" id="result-preview" aria-live="polite"></div>
         <p class="warning hidden" id="points-warning" role="status"></p>
       </div>
@@ -135,7 +136,7 @@
         <progress class="progress-track" id="trump-progress" max="8" value="8" aria-label="Atouts restants">8 sur 8 atouts</progress>
       </div>
       <p id="queen-jack-note" class="hint"></p>
-      <div id="memo-card-grid" class="card-grid"></div>
+      <div id="memo-card-grid" class="card-grid" role="group" aria-label="Mémo des 32 cartes"></div>
       <button class="button button-quiet full-width reset-button" id="reset-memo" type="button">Réinitialiser les cartes</button>
     </section>
 
