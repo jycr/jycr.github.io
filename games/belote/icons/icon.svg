@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#153a32"/>
+  <rect x="42" y="42" width="428" height="428" rx="94" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="4"/>
+  <defs>
+    <symbol id="spade" viewBox="0 0 24 28">
+      <path d="M12 1C9 6 2 10 2 17a6 6 0 0 0 10 4v4H8v2h8v-2h-4v-4a6 6 0 0 0 10-4c0-7-7-11-10-16Z"/>
+    </symbol>
+  </defs>
+  <g transform="rotate(-13 147 267)">
+    <rect x="58" y="117" width="182" height="288" rx="20" fill="#f3f6e8" stroke="#d5aa5e" stroke-width="7"/>
+    <rect x="71" y="130" width="156" height="262" rx="12" fill="none" stroke="#205b49" stroke-opacity=".18" stroke-width="3"/>
+    <text x="87" y="174" fill="#153a32" font-family="Georgia,serif" font-size="40" font-weight="700">V</text>
+    <path d="M147 224c-28 36-49 57-49 83a49 49 0 0 0 98 0c0-26-21-47-49-83Z" fill="#153a32"/>
+    <path d="M147 374c-12 15-23 27-23 39a23 23 0 0 0 46 0c0-12-11-24-23-39Z" fill="#153a32"/>
+  </g>
+  <g transform="rotate(13 365 267)">
+    <rect x="272" y="117" width="182" height="288" rx="20" fill="#f3f6e8" stroke="#d5aa5e" stroke-width="7"/>
+    <rect x="285" y="130" width="156" height="262" rx="12" fill="none" stroke="#205b49" stroke-opacity=".18" stroke-width="3"/>
+    <text x="389" y="174" fill="#153a32" font-family="Georgia,serif" font-size="40" font-weight="700">A</text>
+    <path d="M363 220c-25 33-44 51-44 74a44 44 0 0 0 88 0c0-23-19-41-44-74Z" fill="#153a32"/>
+    <path d="M363 374c-12 15-23 27-23 39a23 23 0 0 0 46 0c0-12-11-24-23-39Z" fill="#153a32"/>
+  </g>
+  <g>
+    <rect x="165" y="97" width="182" height="288" rx="20" fill="#fffdf5" stroke="#d5aa5e" stroke-width="7"/>
+    <rect x="178" y="110" width="156" height="262" rx="12" fill="none" stroke="#205b49" stroke-opacity=".18" stroke-width="3"/>
+    <text x="194" y="154" fill="#153a32" font-family="Georgia,serif" font-size="40" font-weight="700">9</text>
+    <use href="#spade" x="195" y="187" width="23" height="27" fill="#153a32"/>
+    <use href="#spade" x="244" y="187" width="23" height="27" fill="#153a32"/>
+    <use href="#spade" x="293" y="187" width="23" height="27" fill="#153a32"/>
+    <use href="#spade" x="195" y="238" width="23" height="27" fill="#153a32"/>
+    <use href="#spade" x="244" y="238" width="23" height="27" fill="#153a32"/>
+    <use href="#spade" x="293" y="238" width="23" height="27" fill="#153a32"/>
+    <use href="#spade" x="195" y="289" width="23" height="27" fill="#153a32"/>
+    <use href="#spade" x="244" y="289" width="23" height="27" fill="#153a32"/>
+    <use href="#spade" x="293" y="289" width="23" height="27" fill="#153a32"/>
+  </g>
+</svg>

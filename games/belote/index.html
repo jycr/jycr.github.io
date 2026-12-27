@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#153a32" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111a17" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="Compteur de belote hors ligne : scores, manches, mémo cartes et historique.">
+  <title>Belote — compteur de score</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./js/app.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <a class="brand" href="./" aria-label="Belote, accueil">
+      <img src="./icons/icon.svg" alt="" width="34" height="34">
+      <span>Belote</span>
+    </a>
+    <nav class="main-nav" aria-label="Navigation principale">
+      <button class="nav-item active" data-view="score" type="button" aria-current="page">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M6 16V9m6 7V5m6 11v-4"/></svg><span>Score</span>
+      </button>
+      <button class="nav-item" data-view="round" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 7v5c0 5 3.4 8 8 9 4.6-1 8-4 8-9V7l-8-4Zm0 5v8m-4-4h8"/></svg><span>Manche</span>
+      </button>
+      <button class="nav-item" data-view="memo" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="12" height="16" rx="2"/><path d="m8 7 4 4-4 4m7 4h3a2 2 0 0 0 2-2V7"/></svg><span>Mémo</span>
+      </button>
+      <button class="nav-item" data-view="history" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v5h5M5 10a8 8 0 1 1-1 5m8-6v4l3 2"/></svg><span>Historique</span>
+      </button>
+      <button class="nav-item" data-view="settings" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4L15 12l-3-3 2.7-2.7Z"/><path d="m16 4 4 4"/></svg><span>Réglages</span>
+      </button>
+      <a class="nav-item nav-link" href="https://www.ffbelote.org/documents/regles-officielles-de-la-Belote-27-01-2016.pdf" target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v5h5M9 12h6m-6 4h6"/></svg><span>Règles</span>
+      </a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="view active" id="view-score" aria-labelledby="score-title">
+      <div class="page-heading">
+        <p class="eyebrow">LA PARTIE</p>
+        <h1 id="score-title">Score</h1>
+      </div>
+      <div class="scoreboard" id="scoreboard"></div>
+      <div class="goal-card">
+        <span>Objectif de la partie</span>
+        <label class="sr-only" for="goal-input">Objectif de points</label>
+        <div class="goal-control"><input id="goal-input" type="number" min="100" step="100" inputmode="numeric"><span>pts</span></div>
+      </div>
+      <div class="dealer-note" id="dealer-note"></div>
+      <button class="button button-primary button-large full-width" id="start-round">
+        <span class="button-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+        </span>
+        <span id="start-label">Démarrer une manche</span>
+      </button>
+      <p class="center muted" id="game-message" aria-live="polite"></p>
+    </section>
+
+    <section class="view" id="view-round" aria-labelledby="round-title">
+      <div class="page-heading">
+        <p class="eyebrow">À VOUS DE JOUER</p>
+        <h1 id="round-title">Manche en cours</h1>
+      </div>
+      <div class="round-banner" id="round-banner"></div>
+      <div class="panel">
+        <h2>Qui prend ?</h2>
+        <div class="segmented" id="taker-picker" role="group" aria-label="Camp preneur"></div>
+        <h2 class="trump-heading">Choisissez l’atout</h2>
+        <div class="suit-picker" id="trump-picker" role="group" aria-label="Couleur d’atout"></div>
+      </div>
+      <div class="panel entry-panel">
+        <div class="entry-heading">
+          <div><p class="eyebrow">DÉCOMPTE</p><h2>Points des camps</h2></div>
+          <div class="segmented entry-mode" role="tablist" aria-label="Mode de saisie">
+            <button type="button" role="tab" data-mode="points">Points</button>
+            <button type="button" role="tab" data-mode="cartes_plis">Cartes</button>
+          </div>
+        </div>
+        <p class="hint" id="entry-hint"></p>
+        <label class="auto-complement"><input id="auto-complement" type="checkbox"> Compléter automatiquement à 152</label>
+        <div class="point-inputs" id="point-inputs"></div>
+        <div id="card-entry" class="card-entry hidden">
+          <p>Appuyez sur les cartes remportées par le camp preneur. Les autres sont attribuées à la défense.</p>
+          <div class="card-grid compact" id="round-card-grid"></div>
+          <p class="card-tally" id="card-tally"></p>
+        </div>
+      </div>
+      <div class="panel options-panel">
+        <h2>Bonus et options</h2>
+        <span class="field-label">Dix de der (+10)</span>
+        <div class="segmented option-buttons" id="last-trick-buttons" role="group" aria-label="Camp gagnant le dix de der"></div>
+        <span class="field-label">Belote / Rebelote (+20)</span>
+        <div class="segmented option-buttons" id="belote-owner-buttons" role="group" aria-label="Camp ayant la belote et rebelote"></div>
+        <button class="button button-quiet capot-button" id="capot-toggle" type="button" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M5 7h14l-2 6H7L5 7Zm2 11h10"/></svg>
+          <span>Capot (8 plis remportés)</span>
+        </button>
+        <div id="capot-winner-wrap" class="hidden">
+          <span class="field-label">Camp du capot</span>
+          <div class="segmented option-buttons" id="capot-winner-buttons" role="group" aria-label="Camp du capot"></div>
+        </div>
+        <div class="result-preview" id="result-preview" aria-live="polite"></div>
+        <p class="warning hidden" id="points-warning" role="status"></p>
+      </div>
+      <div class="round-actions">
+        <button class="button button-quiet" id="cancel-round" type="button">Annuler</button>
+        <button class="button button-primary" id="validate-round" type="button">Valider la donne</button>
+      </div>
+    </section>
+
+    <section class="view" id="view-memo" aria-labelledby="memo-title">
+      <div class="page-heading">
+        <p class="eyebrow">GARDEZ LE FIL</p><h1 id="memo-title">Mémo cartes</h1>
+      </div>
+      <div id="memo-trump-note" class="memo-trump-note"></div>
+      <div class="memo-stats">
+        <div><span class="stat-number" id="trump-remaining">8</span><span>atouts restants</span></div>
+        <svg class="progress-track" role="progressbar" aria-label="Atouts restants" aria-valuemin="0" aria-valuemax="8" id="trump-progress" viewBox="0 0 100 7" preserveAspectRatio="none">
+          <rect width="100" height="7" rx="3.5" fill="currentColor" fill-opacity=".22"></rect>
+          <rect id="trump-progress-fill" width="100" height="7" rx="3.5" fill="#e2bd73"></rect>
+        </svg>
+      </div>
+      <p id="queen-jack-note" class="hint"></p>
+      <div id="memo-card-grid" class="card-grid"></div>
+      <button class="button button-quiet full-width reset-button" id="reset-memo" type="button">Réinitialiser les cartes</button>
+    </section>
+
+    <section class="view" id="view-history" aria-labelledby="history-title">
+      <div class="page-heading">
+        <p class="eyebrow">VOTRE PARTIE</p><h1 id="history-title">Historique</h1>
+      </div>
+      <div id="history-list" class="history-list"></div>
+      <div class="empty-state hidden" id="history-empty">Les donnes validées apparaîtront ici.</div>
+      <button class="button button-quiet full-width undo-button" id="undo-round" type="button">Annuler la dernière donne</button>
+    </section>
+
+    <section class="view" id="view-settings" aria-labelledby="settings-title">
+      <div class="page-heading"><p class="eyebrow">À VOTRE FAÇON</p><h1 id="settings-title">Paramètres</h1></div>
+      <div class="panel settings-panel">
+        <h2>Équipes</h2>
+        <label class="field-label" for="team-0">Équipe 1</label><input id="team-0" class="text-field" maxlength="24">
+        <label class="field-label" for="team-1">Équipe 2</label><input id="team-1" class="text-field" maxlength="24">
+        <h2>Règles</h2>
+        <label class="field-label" for="game-mode">Mode de jeu</label>
+        <select id="game-mode"><option value="classique">Classique</option><option value="contree" disabled>Contrée (bientôt)</option><option value="coinche" disabled>Coinche (bientôt)</option></select>
+        <label class="field-label" for="dispute-rule">Variante de litige</label>
+        <select id="dispute-rule">
+          <option value="report">Report (cagnotte)</option>
+          <option value="annule_partage">Annulé, points partagés</option>
+          <option value="defense_gagne">La défense gagne</option>
+          <option value="preneur_gagne">Le preneur gagne</option>
+        </select>
+        <label class="field-label" for="belote-rule">Belote / Rebelote</label>
+        <select id="belote-rule">
+          <option value="inviolable">Inviolable, même en chute ou litige</option>
+          <option value="contrat">Liée à la réussite du contrat</option>
+        </select>
+        <p class="setting-help"><strong>Inviolable :</strong> les 20 points de belote/rebelote sont toujours attribués, même si les preneurs chutent ou s’il y a litige. <strong>Liée au contrat :</strong> les preneurs ne marquent ces 20 points que s’ils réussissent leur contrat ; la défense ne reçoit pas ce bonus.</p>
+        <label class="field-label" for="capot-bonus">Bonus de capot</label>
+        <select id="capot-bonus"><option value="90">90 points</option><option value="100">100 points</option></select>
+      </div>
+      <p class="settings-footnote">Vos préférences et la partie sont enregistrées uniquement sur cet appareil.</p>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
