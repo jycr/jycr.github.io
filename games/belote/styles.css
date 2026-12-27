@@ -266,7 +266,7 @@ h2 {
 .team-progress::-webkit-progress-value {
   border-radius: 10px;
   background: var(--team-color);
-  transition: width .25s ease;
+  transition: width .5s ease;
 }
 
 .team-progress::-moz-progress-bar {
@@ -344,7 +344,7 @@ h2 {
   border-radius: 13px;
   cursor: pointer;
   font-weight: 700;
-  transition: transform .12s, opacity .12s, background .15s;
+  transition: transform .5s, opacity .5s, background .5s;
 }
 
 .button:active {
@@ -528,7 +528,7 @@ h2 {
   display: grid;
   place-items: center;
   min-height: 55px;
-  transform: scale(.5);
+  transform: scale(.7);
   border: 1px solid #68756d;
   border-radius: 12px;
   background: #fff;
@@ -536,7 +536,7 @@ h2 {
   cursor: pointer;
   font-size: 26px;
   opacity: .5;
-  transition: opacity 1s ease, transform 1s ease;
+  transition: opacity .5s ease, transform .5s ease;
 }
 
 .suit-button:has(> .choice-input:checked) {
@@ -786,7 +786,7 @@ select,
 .progress-track::-webkit-progress-value {
   border-radius: 99px;
   background: #e2bd73;
-  transition: width .2s ease;
+  transition: width .5s ease;
 }
 
 .progress-track::-moz-progress-bar {
@@ -808,7 +808,7 @@ select,
   position: relative;
   min-width: 0;
   min-height: 58px;
-  transform: scale(.5);
+  transform: scale(.7);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -820,7 +820,7 @@ select,
   color: #17241f;
   cursor: pointer;
   opacity: .5;
-  transition: opacity 1s ease, transform 1s ease;
+  transition: opacity .5s ease, transform .5s ease;
 }
 
 .card-tile .card-rank {
