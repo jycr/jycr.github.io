@@ -82,29 +82,8 @@
         <div class="suit-picker" id="trump-picker" role="group" aria-label="Couleur d’atout"></div>
       </div>
       <div class="panel entry-panel">
-        <div class="entry-heading">
-          <div><p class="eyebrow">DÉCOMPTE</p><h2>Points des camps</h2></div>
-          <div class="segmented entry-mode" role="tablist" aria-label="Mode de saisie">
-            <button type="button" role="tab" data-mode="points">Points</button>
-            <button type="button" role="tab" data-mode="cartes_plis">Cartes</button>
-          </div>
-        </div>
-        <p class="hint" id="entry-hint"></p>
-        <label class="auto-complement"><input id="auto-complement" type="checkbox"> Compléter automatiquement à 152</label>
-        <div class="point-inputs" id="point-inputs"></div>
-        <div id="card-entry" class="card-entry hidden">
-          <p>Appuyez sur les cartes remportées par le camp preneur. Les autres sont attribuées à la défense.</p>
-          <div class="card-grid compact" id="round-card-grid"></div>
-          <p class="card-tally" id="card-tally"></p>
-        </div>
-      </div>
-      <div class="panel options-panel">
-        <h2>Bonus et options</h2>
-        <span class="field-label">Dix de der (+10)</span>
-        <div class="segmented option-buttons" id="last-trick-buttons" role="group" aria-label="Camp gagnant le dix de der"></div>
-        <span class="field-label">Belote / Rebelote (+20)</span>
-        <div class="segmented option-buttons" id="belote-owner-buttons" role="group" aria-label="Camp ayant la belote et rebelote"></div>
-        <button class="button button-quiet capot-button" id="capot-toggle" type="button" aria-pressed="false">
+        <p class="eyebrow">DÉCOMPTE</p>
+        <button class="button button-quiet capot-button" id="capot-toggle" type="button" aria-pressed="false" aria-expanded="false" aria-controls="regular-score-entry capot-winner-wrap">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M5 7h14l-2 6H7L5 7Zm2 11h10"/></svg>
           <span>Capot (8 plis remportés)</span>
         </button>
@@ -112,6 +91,31 @@
           <span class="field-label">Camp du capot</span>
           <div class="segmented option-buttons" id="capot-winner-buttons" role="group" aria-label="Camp du capot"></div>
         </div>
+        <p class="hint hidden" id="capot-entry-note" role="status">Capot : le décompte des cartes et le dix de der ne sont pas nécessaires.</p>
+        <div id="regular-score-entry">
+          <div class="entry-heading">
+            <div><h2>Points des camps</h2></div>
+            <div class="segmented entry-mode" role="tablist" aria-label="Mode de saisie">
+              <button type="button" role="tab" data-mode="points">Points</button>
+              <button type="button" role="tab" data-mode="cartes_plis">Cartes</button>
+            </div>
+          </div>
+          <p class="hint" id="entry-hint"></p>
+          <label class="auto-complement"><input id="auto-complement" type="checkbox"> Compléter automatiquement à 152</label>
+          <div class="point-inputs" id="point-inputs"></div>
+          <div id="card-entry" class="card-entry hidden">
+            <p>Appuyez sur les cartes remportées par le camp preneur. Les autres sont attribuées à la défense.</p>
+            <div class="card-grid compact" id="round-card-grid"></div>
+            <p class="card-tally" id="card-tally"></p>
+          </div>
+          <span class="field-label">Dix de der (+10)</span>
+          <div class="segmented option-buttons" id="last-trick-buttons" role="group" aria-label="Camp gagnant le dix de der"></div>
+        </div>
+      </div>
+      <div class="panel options-panel">
+        <h2>Bonus</h2>
+        <span class="field-label">Belote / Rebelote (+20)</span>
+        <div class="segmented option-buttons" id="belote-owner-buttons" role="group" aria-label="Camp ayant la belote et rebelote"></div>
         <div class="result-preview" id="result-preview" aria-live="polite"></div>
         <p class="warning hidden" id="points-warning" role="status"></p>
       </div>

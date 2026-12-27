@@ -332,7 +332,10 @@ function renderRound() {
     persist();
   });
   $("#capot-toggle").setAttribute("aria-pressed", String(Boolean(round.capot)));
+  $("#capot-toggle").setAttribute("aria-expanded", String(Boolean(round.capot)));
   $("#capot-toggle").classList.toggle("selected", Boolean(round.capot));
+  $("#regular-score-entry").classList.toggle("hidden", Boolean(round.capot));
+  $("#capot-entry-note").classList.toggle("hidden", !round.capot);
   $("#capot-winner-wrap").classList.toggle("hidden", !round.capot);
   renderOptionButtons($("#capot-winner-buttons"), round.capotWinner, teamNames().map((name, index) => ({ value: index, label: name })), (value) => {
     round.capotWinner = value;
